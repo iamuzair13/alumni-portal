@@ -1,10 +1,21 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/dbconnect';
 import { handleCorsPreflight, addCorsHeaders } from '@/lib/cors';
+import { chapterLeadershipJson, mapExternalLeadership } from '@/lib/externalLeadership';
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsPreflight(request);
 }
+
+/**
+ * GET /api/external/chapters
+ * Public chapter list for external consumers. Each chapter includes a
+ * `leadership` array of approved leadership members (presidents first).
+ *
+ * Query Parameters:
+ * - type: national | international
+ * - isActive: true | false
+ */
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,13 +44,18 @@ export async function GET(request: NextRequest) {
     }
 
     const result = await sql/* sql */`
-      SELECT *
-      FROM public.tblchapters
+      SELECT ch.*, ${chapterLeadershipJson()} AS leadership
+      FROM public.tblchapters ch
       WHERE ${whereConditions}
-      ORDER BY id ASC
+      ORDER BY ch.id ASC
     `;
 
-    const response = NextResponse.json({ data: result, error: null });
+    const data = (result as Record<string, unknown>[]).map((row) => ({
+      ...row,
+      leadership: mapExternalLeadership(request, row.leadership),
+    }));
+
+    const response = NextResponse.json({ data, error: null });
     return addCorsHeaders(response, request);
   } catch (error) {
     const response = NextResponse.json(

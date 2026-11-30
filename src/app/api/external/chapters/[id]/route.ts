@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/dbconnect';
 import { handleCorsPreflight, addCorsHeaders } from '@/lib/cors';
+import { chapterLeadershipJson, mapExternalLeadership } from '@/lib/externalLeadership';
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsPreflight(request);
@@ -24,9 +25,9 @@ export async function GET(
 
     // Try tblchapters first
     let result = await sql/* sql */`
-      SELECT *
-      FROM public.tblchapters
-      WHERE id = ${chapterId}
+      SELECT ch.*, ${chapterLeadershipJson()} AS leadership
+      FROM public.tblchapters ch
+      WHERE ch.id = ${chapterId}
       LIMIT 1
     `;
 
@@ -41,6 +42,12 @@ export async function GET(
 
       if (result.length > 0) {
         const locationChapter = result[0] as Record<string, unknown>;
+        // chapter_leadership.chapter_id references tblchapters.id; using the
+        // same id keeps the correlated subquery unchanged.
+        const leadershipRows = await sql/* sql */`
+          SELECT ${chapterLeadershipJson()} AS leadership
+          FROM (SELECT ${chapterId}::int AS id) ch
+        `;
         const response = NextResponse.json({
           data: {
             id: locationChapter.chapterid,
@@ -50,7 +57,11 @@ export async function GET(
             chapter_image: null,
             is_active: true,
             description: `Chapter located in ${locationChapter.chapterlocation}`,
-            cities: locationChapter.chapterlocation
+            cities: locationChapter.chapterlocation,
+            leadership: mapExternalLeadership(
+              request,
+              (leadershipRows?.[0] as Record<string, unknown> | undefined)?.leadership
+            ),
           },
           error: null
         });
@@ -66,7 +77,14 @@ export async function GET(
       return addCorsHeaders(response, request);
     }
 
-    const response = NextResponse.json({ data: result[0], error: null });
+    const chapter = result[0] as Record<string, unknown>;
+    const response = NextResponse.json({
+      data: {
+        ...chapter,
+        leadership: mapExternalLeadership(request, chapter.leadership),
+      },
+      error: null,
+    });
     return addCorsHeaders(response, request);
   } catch (error) {
     const response = NextResponse.json(

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { sql } from '@/lib/dbconnect';
 import { handleCorsPreflight, addCorsHeaders } from '@/lib/cors';
+import { associationLeadershipJson, mapExternalLeadership } from '@/lib/externalLeadership';
 
 export async function OPTIONS(request: NextRequest) {
   return handleCorsPreflight(request);
@@ -24,16 +25,17 @@ export async function GET(
 
     const result = await sql/* sql */`
       SELECT
-        id,
-        faculty_name AS title,
+        fac.id,
+        fac.faculty_name AS title,
         NULL::text AS description,
         NULL::text AS dean,
         NULL::text AS phone,
         NULL::text AS email,
         NULL::text AS address,
-        created_at
-      FROM public.tbl_faculties
-      WHERE id = ${associationId}
+        fac.created_at,
+        ${associationLeadershipJson()} AS leadership
+      FROM public.tbl_faculties fac
+      WHERE fac.id = ${associationId}
       LIMIT 1
     `;
 
@@ -45,7 +47,14 @@ export async function GET(
       return addCorsHeaders(response, request);
     }
 
-    const response = NextResponse.json({ data: result[0], error: null });
+    const association = result[0] as Record<string, unknown>;
+    const response = NextResponse.json({
+      data: {
+        ...association,
+        leadership: mapExternalLeadership(request, association.leadership),
+      },
+      error: null,
+    });
     return addCorsHeaders(response, request);
   } catch (error) {
     const response = NextResponse.json(
