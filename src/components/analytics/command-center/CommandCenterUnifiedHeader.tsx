@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion } from "motion/react";
 import { useSession } from "next-auth/react";
@@ -21,7 +20,7 @@ import { AnimatedNumber } from "./animation/AnimatedNumber";
 import { ExpandDrawer } from "./ExpandDrawer";
 import { TrainedAdminsExpandPanel } from "./panels/TrainedAdminsExpandPanel";
 import { mapTrainedAdmins } from "./data/mapPayloadToCards";
-import { ccAccent, ccPresetChip, ccPresetChipActive } from "./theme";
+import { ccAccent } from "./theme";
 
 /* ──────────────────────────────────────────────────────────────
    Design Tokens — unified visual language
@@ -46,10 +45,10 @@ const tokens = {
   textMuted: "text-gray-400 dark:text-gray-500",
   
   // Focus
-  focusRing: "focus:outline-none focus:ring-2 focus:ring-gray-200 dark:focus:ring-gray-700",
+  focusRing: "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/25 dark:focus-visible:ring-accent-400/30",
   
   // Transitions
-  transition: "transition-all duration-200 ease-out",
+  transition: "transition-[color,background-color,border-color,box-shadow] duration-200 ease-out",
 } as const;
 
 /* ──────────────────────────────────────────────────────────────
@@ -81,7 +80,8 @@ function Control({
     rounded-lg border ${tokens.border}
     ${tokens.surfaceElevated}
     ${tokens.transition}
-    ${active ? "bg-gray-100/90 dark:bg-gray-800/90 ring-1 ring-gray-200 dark:ring-gray-700" : tokens.surfaceHover}
+    ${active ? "bg-accent-50/90 ring-1 ring-accent-200 dark:bg-accent-500/10 dark:ring-accent-400/30" : tokens.surfaceHover}
+    focus-within:ring-2 focus-within:ring-accent-500/25 dark:focus-within:ring-accent-400/30
     ${tokens.focusRing}
   `;
 
@@ -397,10 +397,11 @@ function FilterControls({
                 className={`
                   inline-flex items-center rounded-md px-2 py-1
                   text-[10px] font-semibold
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40
                   ${tokens.transition}
                   ${
                     activePresetId === preset.id
-                      ? "bg-gray-900 text-white dark:bg-gray-100 dark:text-gray-900"
+                      ? "bg-accent-600 text-white dark:bg-accent-400 dark:text-accent-950"
                       : `bg-gray-100 text-gray-600 ${tokens.surfaceHover} dark:bg-gray-800 dark:text-gray-300`
                   }
                 `}
@@ -454,7 +455,7 @@ function DesktopFilterPopover(props: FilterControlsProps) {
           inline-flex h-8 w-8 items-center justify-center rounded-lg border
           ${tokens.border} ${tokens.surfaceElevated} ${tokens.transition}
           ${tokens.surfaceHover} ${tokens.focusRing}
-          ${open ? "bg-gray-100/90 ring-1 ring-gray-200 dark:bg-gray-800/90 dark:ring-gray-700" : ""}
+          ${open ? "bg-accent-50/90 ring-1 ring-accent-200 dark:bg-accent-500/10 dark:ring-accent-400/30" : ""}
         `}
       >
         <SlidersHorizontal className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" aria-hidden />
@@ -541,6 +542,7 @@ function TrainedAdminsBadge({
             rounded-lg border ${tokens.borderAccent}
             bg-amber-50/80 text-xs font-semibold text-amber-800
             ${tokens.transition} hover:bg-amber-100/80
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40
             dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20
           `}
           aria-expanded={popoverOpen}
@@ -622,6 +624,7 @@ function TrainedAdminsBadge({
                   bg-amber-50/50 px-3 py-2
                   text-[11px] font-semibold text-amber-800
                   ${tokens.transition} hover:bg-amber-100/80
+                  focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40
                   dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20
                 `}
               >
@@ -691,13 +694,14 @@ function MobileFilterSheet({
               shadow-2xl
             `}
             role="dialog"
+            aria-modal
             aria-label="Dashboard filters"
           >
             <div className="flex h-full flex-col">
               {/* Sheet Header */}
               <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4 dark:border-gray-800">
                 <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="h-4 w-4 text-gray-500" />
+                  <SlidersHorizontal className="h-4 w-4 text-gray-500" aria-hidden />
                   <span className="text-sm font-semibold">Filters</span>
                 </div>
                 <button
@@ -705,15 +709,15 @@ function MobileFilterSheet({
                   onClick={onClose}
                   className={`
                     inline-flex h-8 w-8 items-center justify-center rounded-lg
-                    ${tokens.surfaceHover} ${tokens.transition}
+                    ${tokens.surfaceHover} ${tokens.transition} ${tokens.focusRing}
                   `}
                   aria-label="Close filters"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-4 w-4" aria-hidden />
                 </button>
               </div>
               {/* Sheet Content */}
-              <div className="flex-1 overflow-y-auto p-5">
+              <div className="flex-1 overflow-y-auto overscroll-contain p-5">
                 <div className="flex flex-col gap-3">{children}</div>
               </div>
             </div>
@@ -785,6 +789,7 @@ export function CommandCenterUnifiedHeader({
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-500 dark:bg-success-600">
               <svg
                 className="h-4 w-4 text-white"
+                aria-hidden="true"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

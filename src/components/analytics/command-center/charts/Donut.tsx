@@ -147,7 +147,7 @@ export function Donut({
 
   if (size != null && !showLegend) {
     return (
-      <div className="shrink-0" style={{ width: dim, height: dim }}>
+      <div role="img" aria-label="Donut chart" className="shrink-0" style={{ width: dim, height: dim }}>
         {pieChart}
       </div>
     );

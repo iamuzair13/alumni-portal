@@ -77,63 +77,6 @@ export function DiscountsMerchantsExpandPanel({
     [activeFacultyRows]
   );
 
-  const facultyTableColumns = useMemo(
-    () => [
-      { key: "faculty", label: "Faculty" },
-      { key: "total", label: "Total", align: "right" as const },
-      ...activeCategorySeries.map((series) => ({
-        key: series.key,
-        label: series.label,
-        align: "right" as const,
-      })),
-      { key: "share", label: "Share", align: "right" as const },
-    ],
-    [activeCategorySeries]
-  );
-
-  const facultyTableRows = useMemo(() => {
-    type FacultyRow = (typeof activeFacultyRows)[number];
-
-    const buildRow = (faculty: string, row: FacultyRow, share: string) => {
-      const entry: Record<string, string> = {
-        faculty,
-        total: row.total.toLocaleString(),
-        share,
-      };
-      for (const series of activeCategorySeries) {
-        const value = Number(row[series.key as keyof FacultyRow] ?? 0);
-        if (value > 0) {
-          entry[series.key] = value.toLocaleString();
-        }
-      }
-      return entry;
-    };
-
-    const body = activeFacultyRows.map((row) =>
-      buildRow(row.faculty, row, pct(row.total, discounts.total))
-    );
-    if (!body.length) return body;
-
-    const sum = activeFacultyRows.reduce(
-      (acc, row) => ({
-        faculty: "Total",
-        total: acc.total + row.total,
-        dining: acc.dining + row.dining,
-        retail: acc.retail + row.retail,
-        travel: acc.travel + row.travel,
-        health: acc.health + row.health,
-        professional: acc.professional + row.professional,
-        financial: acc.financial + row.financial,
-      }),
-      { faculty: "Total", total: 0, dining: 0, retail: 0, travel: 0, health: 0, professional: 0, financial: 0 }
-    );
-
-    return [
-      ...body,
-      buildRow("Total", sum as FacultyRow, discounts.total > 0 ? "100%" : "—"),
-    ];
-  }, [activeFacultyRows, activeCategorySeries, discounts.total]);
-
   const categoryChart = useMemo(
     () =>
       [...activeCategories]
@@ -280,22 +223,6 @@ export function DiscountsMerchantsExpandPanel({
 
       {activeFacultyRows.length > 0 ? (
         <div className="flex ">
-          <section className="w-full rounded-xl border border-gray-200/80 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/40">
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
-              Discounts by faculty
-            </h3>
-            <p className="mb-3 text-[10px] leading-relaxed text-gray-500 dark:text-gray-400">
-              Each row counts alumni merchant-promotion applications, grouped by the applicant&apos;s faculty.
-              Categories are inferred from the application&apos;s discount type and respect your dashboard faculty
-              filters.
-            </p>
-            <AnalyticsDataTable
-              isLoading={isLoading}
-              columns={facultyTableColumns}
-              rows={facultyTableRows}
-            />
-          </section>
-
           {facultyChartData.length > 0 && activeCategorySeries.length > 0 ? (
             <section className="w-full rounded-xl border border-gray-200/80 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/40">
               <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">

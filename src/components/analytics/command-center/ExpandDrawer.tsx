@@ -82,6 +82,7 @@ export function ExpandDrawer({
             className="absolute inset-0 bg-black/20 backdrop-blur-sm dark:bg-black/40"
             onClick={onClose}
             aria-label="Close dialog"
+            tabIndex={-1}
           />
 
           <motion.div
@@ -123,10 +124,11 @@ export function ExpandDrawer({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
+                autoFocus
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-2 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-100"
                 aria-label="Close"
               >
-                <X className="h-4 w-4" />
+                <X className="h-4 w-4" aria-hidden />
               </button>
             </div>
 

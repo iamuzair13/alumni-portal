@@ -47,7 +47,7 @@ export function SectionTrainedAdmins({
         type="button"
         {...entrance}
         onClick={() => open(CARD_ID)}
-        className={`group flex w-full flex-col overflow-hidden text-left transition-shadow hover:shadow-md ${ccCard} ${amber.border}`}
+        className={`group flex w-full flex-col overflow-hidden text-left transition-shadow hover:shadow-md ${ccCard} ${amber.cardDefault}`}
       >
         <div className="flex shrink-0 items-center gap-2 border-b border-amber-100/80 px-2.5 py-1.5 dark:border-amber-500/10">
           <UserCog className={`h-3.5 w-3.5 shrink-0 ${amber.icon}`} />
