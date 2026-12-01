@@ -87,7 +87,7 @@ export function DashboardLayout({
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-1.5 sm:p-2">
         {/* Mobile / tablet tabs (<1024px) */}
-        <div className="mb-1 flex shrink-0 gap-1 lg:hidden">
+        <div role="tablist" aria-label="Dashboard sections" className="mb-1 flex shrink-0 gap-1 lg:hidden">
           {(
             [
               { id: "alumni" as const, label: "Alumni" },
@@ -97,8 +97,10 @@ export function DashboardLayout({
             <button
               key={t.id}
               type="button"
+              role="tab"
+              aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 ${
                 tab === t.id ? ccTabActive : ccTabInactive
               }`}
             >

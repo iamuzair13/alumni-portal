@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import ComponentCard from "@/components/common/ComponentCard";
-import PageBreadcrumb from "@/components/common/PageBreadCrumb";
 import AnalyticsDashboardClient from "@/components/analytics/AnalyticsDashboardClient";
 
 export const metadata: Metadata = {

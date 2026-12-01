@@ -4,7 +4,7 @@
 
 import React from "react";
 
-import { BookOpen, Briefcase, Calendar, GraduationCap, Newspaper, Users } from "lucide-react";
+import { BookOpen, Briefcase, Calendar, Newspaper, Users } from "lucide-react";
 
 import type { ManagementDashboardPayload } from "@/lib/analytics/management-dashboard";
 
@@ -18,8 +18,6 @@ import { ChaptersCardChart } from "../charts/ChaptersCardChart";
 
 import { ActivitiesCardChart } from "../charts/ActivitiesCardChart";
 
-import { ScholarshipsCardChart } from "../charts/ScholarshipsCardChart";
-
 import { CareerCardChart } from "../charts/CareerCardChart";
 
 import { MeetupsEventsCardChart } from "../charts/MeetupsEventsCardChart";
@@ -30,7 +28,7 @@ import { staggerDelay } from "../animation/useStaggeredEntrance";
 
 import { useExpandable } from "../hooks/useExpandable";
 
-import { ccPerksSubsection, ccPerksSubsectionHeader, ccSectionLabel } from "../theme";
+import { ccPerksSubsection, ccSectionHeader } from "../theme";
 
 import {
 
@@ -50,8 +48,6 @@ import { ChaptersExpandPanel } from "../panels/ChaptersExpandPanel";
 
 import { ActivitiesExpandPanel } from "../panels/ActivitiesExpandPanel";
 
-import { ScholarshipsExpandPanel } from "../panels/ScholarshipsExpandPanel";
-
 import { JobsExpandPanel } from "../panels/JobsExpandPanel";
 
 import { MeetupsEventsExpandPanel } from "../panels/MeetupsEventsExpandPanel";
@@ -63,8 +59,6 @@ import { PublicationsExpandPanel } from "../panels/PublicationsExpandPanel";
 const CARD_IDS = {
 
   chapters: "engagements-chapters",
-
-  scholarships: "engagements-scholarships",
 
   jobs: "engagements-jobs",
 
@@ -81,8 +75,6 @@ const CARD_IDS = {
 const WIDE_DRAWER_IDS = new Set<string>([
 
   CARD_IDS.chapters,
-
-  CARD_IDS.scholarships,
 
   CARD_IDS.jobs,
 
@@ -134,14 +126,6 @@ export function SectionEngagements({
 
     },
 
-    [CARD_IDS.scholarships]: {
-
-      title: "Scholarships",
-
-      content: <ScholarshipsExpandPanel data={data} isLoading={isLoading} />,
-
-    },
-
     [CARD_IDS.jobs]: {
 
       title: "Jobs",
@@ -182,28 +166,6 @@ export function SectionEngagements({
 
   const activityTotal = activities.ytdTotal;
 
-  const shortQuarter =
-
-    career.quarterLabel.length > 14
-
-      ? career.quarterLabel.replace(/\s\d{4}$/, "")
-
-      : career.quarterLabel;
-
-  const approvalPct =
-    career.scholarshipsApplied > 0
-      ? Math.round((career.scholarshipsApproved / career.scholarshipsApplied) * 100)
-      : 0;
-
-
-  const jobsSecondaryParts = [
-
-    `${career.jobs.uol.toLocaleString()} UOL · ${career.jobs.other.toLocaleString()} other`,
-
-    shortQuarter ? `(${shortQuarter})` : null,
-
-  ].filter(Boolean);
-
 
 
   return (
@@ -212,7 +174,7 @@ export function SectionEngagements({
 
       <section aria-label="Engagements" className={ccPerksSubsection}>
 
-        <h3 className={`${ccPerksSubsectionHeader} ${ccSectionLabel}`}>Engagements</h3>
+        <h2 className={ccSectionHeader.violet}>Engagements</h2>
 
         <MasonryGrid columns="narrow" layout="uniform" className="gap-2">
 
@@ -253,41 +215,6 @@ export function SectionEngagements({
 
           <AnalyticsCard
 
-            id={CARD_IDS.scholarships}
-
-            title="Scholarships"
-
-            icon={GraduationCap}
-
-            accent="violet"
-
-            variant="premium"
-
-            primaryValue={career.scholarshipsApproved}
-
-            secondaryLabel=""
-
-            masonrySize="lg"
-
-            chartFill
-
-            delay={staggerDelay(1, 0)}
-
-            emptyIdle={career.scholarshipsApproved === 0 && career.scholarshipsApplied === 0}
-
-            onExpand={open}
-
-            chart={
-              <ScholarshipsCardChart
-                rows={career.scholarshipRows}
-                total={career.scholarshipsApproved}
-              />
-            }
-
-          />
-
-          <AnalyticsCard
-
             id={CARD_IDS.jobs}
 
             title="Jobs"
@@ -306,7 +233,7 @@ export function SectionEngagements({
 
             chartFill
 
-            delay={staggerDelay(2, 0)}
+            delay={staggerDelay(1, 0)}
 
             emptyIdle={career.jobs.total === 0}
 
@@ -348,7 +275,7 @@ export function SectionEngagements({
 
             chartFill
 
-            delay={staggerDelay(3, 0)}
+            delay={staggerDelay(2, 0)}
 
             onExpand={open}
 
@@ -386,7 +313,7 @@ export function SectionEngagements({
 
             chartFill
 
-            delay={staggerDelay(4, 0)}
+            delay={staggerDelay(3, 0)}
 
             emptyIdle
 
@@ -428,7 +355,7 @@ export function SectionEngagements({
 
             chartFill
 
-            delay={staggerDelay(5, 0)}
+            delay={staggerDelay(4, 0)}
 
             onExpand={open}
 

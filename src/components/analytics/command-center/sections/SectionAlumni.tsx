@@ -37,6 +37,7 @@ import {
   mapTransitionVelocity,
 } from "../data/mapPayloadToCards";
 import { SectionPerks } from "./SectionPerks";
+import { ccSectionHeader } from "../theme";
 
 const CARD_IDS = {
   overview: "alumni-overview",
@@ -113,6 +114,7 @@ export function SectionAlumni({
 
   return (
     <>
+      <h2 className={ccSectionHeader.emerald}>Alumni</h2>
       <MasonryGrid columns="default" layout="uniform" className="gap-1.5">
         <AnalyticsCard
           id={CARD_IDS.overview}

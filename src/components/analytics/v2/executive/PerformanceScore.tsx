@@ -211,7 +211,7 @@ export function PerformanceScore({
   );
 
   const buttonClass = isCommand
-    ? `group inline-flex h-8 w-full min-w-[10.5rem] items-center gap-2 rounded-lg border border-gray-200/80 bg-gray-50/80 px-2 text-left transition-colors hover:border-gray-300 hover:bg-white dark:border-gray-700/80 dark:bg-gray-800/60 dark:hover:border-gray-600 dark:hover:bg-gray-800/90 ${
+    ? `group inline-flex h-8 w-full min-w-[10.5rem] items-center gap-2 rounded-lg border border-gray-200/80 bg-gray-50/80 px-2 text-left transition-colors hover:border-gray-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 dark:border-gray-700/80 dark:bg-gray-800/60 dark:hover:border-gray-600 dark:hover:bg-gray-800/90 ${
         expanded ? "border-gray-300 bg-white ring-1 ring-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:ring-gray-700/80" : ""
       } ${needsAttention && !reduced ? "cc-attention-border" : ""}`
     : `flex w-full items-center gap-2.5 rounded-xl border border-gray-200/60 bg-white/80 text-left shadow-sm backdrop-blur-sm transition-colors hover:border-brand-300/60 hover:bg-white dark:border-gray-800 dark:bg-gray-900/50 dark:hover:border-brand-500/40 dark:hover:bg-gray-900/70 ${

@@ -6,7 +6,9 @@ import type { TargetAndTransition, Transition } from "motion/react";
 const QUERY = "(prefers-reduced-motion: reduce)";
 
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
+  const [reduced, setReduced] = useState(
+    () => typeof window !== "undefined" && window.matchMedia(QUERY).matches
+  );
 
   useEffect(() => {
     const mq = window.matchMedia(QUERY);

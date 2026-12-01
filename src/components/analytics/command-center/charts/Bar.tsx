@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useId } from "react";
 import { Bar, BarChart, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { ChartSeriesPoint } from "@/components/analytics/v2/utils/kpiConfig";
 import { colorAt } from "@/components/analytics/v2/charts/chartColors";
@@ -114,7 +114,7 @@ export function BarChartMini({
   variant?: "default" | "premium";
 }) {
   const isPremium = variant === "premium";
-  const gradientId = "cc-bar-violet-gradient";
+  const gradientId = `cc-bar-violet-gradient-${useId().replace(/:/g, "")}`;
   const reduced = useReducedMotion();
   const { replayKey } = useAnimationReplay();
   const animate = !reduced;
@@ -137,7 +137,12 @@ export function BarChartMini({
     const yAxisWidth = Math.min(80, Math.max(48, maxLabelLen * 5.5));
 
     return (
-      <div className="w-full overflow-hidden text-gray-600 dark:text-gray-300" style={{ height }}>
+      <div
+        role="img"
+        aria-label="Bar chart"
+        className="w-full overflow-hidden text-gray-600 dark:text-gray-300"
+        style={{ height }}
+      >
         <ResponsiveContainer width="100%" height={height} key={`bar-h-${replayKey}`}>
           <BarChart
             data={chartData}
@@ -208,7 +213,12 @@ export function BarChartMini({
   }
 
   return (
-    <div className="w-full overflow-hidden text-gray-600 dark:text-gray-300" style={{ height }}>
+    <div
+      role="img"
+      aria-label="Bar chart"
+      className="w-full overflow-hidden text-gray-600 dark:text-gray-300"
+      style={{ height }}
+    >
       <ResponsiveContainer width="100%" height={height} key={`bar-v-${replayKey}`}>
         <BarChart data={chartData} margin={{ top: showLabels ? 28 : 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%" barGap={4} maxBarSize={52}>
           <XAxis

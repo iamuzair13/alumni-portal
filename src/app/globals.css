@@ -195,6 +195,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --color-surface: #1d2939;
   --color-surface-raised: #101828;
   --color-surface-sunken: #0c111d;

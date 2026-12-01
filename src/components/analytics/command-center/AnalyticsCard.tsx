@@ -98,7 +98,7 @@ export function AnalyticsCard({
         delay={delay}
         onClick={() => onExpand(id)}
         aria-label={`Open ${title} details`}
-        className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-md ${ccCardPremium} ${styles.cardPremium} ${masonrySpan[size]} p-3`}
+        className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${ccCardPremium} ${styles.cardPremium} ${masonrySpan[size]} p-3`}
       >
         <div className="mb-1 flex shrink-0 items-center gap-2">
           <div
@@ -118,7 +118,7 @@ export function AnalyticsCard({
               {trend.value}
             </span>
           ) : null}
-          <Maximize2 className="h-3 w-3 shrink-0 text-gray-400 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:text-gray-500" />
+          <Maximize2 className="h-3 w-3 shrink-0 text-gray-400 opacity-0 transition-opacity duration-200 group-hover:opacity-100 dark:text-gray-500" aria-hidden />
         </div>
 
         {secondaryLabel ? (
@@ -145,10 +145,15 @@ export function AnalyticsCard({
       delay={delay}
       onClick={() => onExpand(id)}
       aria-label={`Open ${title} details`}
-      className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-lg ${ccCard} ${styles.border} ${styles.cardDefault} ${styles.glow} ${masonrySpan[size]} ${compact ? "p-2" : "p-2.5"}`}
+      className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${ccCard} ${styles.cardDefault} ${masonrySpan[size]} ${compact ? "p-2" : "p-2.5"}`}
     >
-      <div className="mb-1 flex shrink-0 items-center gap-2 ">
-        <Icon className={`h-3.5 w-3.5 shrink-0 ${styles.icon}`} />
+      <div className="mb-1 flex shrink-0 items-center gap-2">
+        <div
+          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${styles.iconBg} ${styles.icon}`}
+          aria-hidden
+        >
+          <Icon className="h-3 w-3" />
+        </div>
         <span className={`min-w-0 flex-1 truncate ${ccCardTitle}`}>{title}</span>
         <ValueDisplay primaryValue={primaryValue} valueClass={`shrink-0  ${valueClass}`} emptyIdle={emptyIdle} />
         {trend ? (
@@ -161,7 +166,7 @@ export function AnalyticsCard({
             {trend.value}
           </span>
         ) : null}
-        <Maximize2 className="h-3 w-3 shrink-0 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 dark:text-gray-500" />
+        <Maximize2 className="h-3 w-3 shrink-0 text-gray-400 opacity-0 transition-opacity group-hover:opacity-100 dark:text-gray-500" aria-hidden />
       </div>
 
       {secondaryLabel ? (
