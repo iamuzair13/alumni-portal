@@ -1021,7 +1021,10 @@ export async function validateRecords(
     }
 
     // Set defaults for new records
-    mappedRecord.datasource = mappedRecord.datasource ?? `Bulk Import: ${fileName}`;
+    // tbl_alumni.datasource is varchar(50) — truncate so long file names can't fail every insert
+    mappedRecord.datasource = String(
+      mappedRecord.datasource ?? `Bulk Import: ${fileName}`
+    ).slice(0, 50);
     // Enforce under-approval status — all bulk-imported records require admin verification
     mappedRecord.verify = "underApproval";
 
