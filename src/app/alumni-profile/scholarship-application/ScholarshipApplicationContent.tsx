@@ -255,7 +255,7 @@ function ScholarshipApplicationContent() {
           docKinshipAlumniTranscriptFile,
       )
     : isFeeFlow
-      ? Boolean(docAdmissionLetterFile && docAlumniProofFile && docCnicFile)
+      ? Boolean(docAdmissionLetterFile && docTranscriptsFile && docAlumniProofFile && docCnicFile)
       : true;
   const canSubmitScholarship =
     profileCgpa != null &&
@@ -523,7 +523,7 @@ function ScholarshipApplicationContent() {
         return;
       }
 
-      if (!docAdmissionLetterFile || !docAlumniProofFile || !docCnicFile) {
+      if (!docAdmissionLetterFile || !docTranscriptsFile || !docAlumniProofFile || !docCnicFile) {
         toast.error("Please upload all required documents before submitting.", {
           duration: 5000 });
         return;
@@ -846,7 +846,7 @@ function ScholarshipApplicationContent() {
             <p className="font-semibold">Application received, but email delivery failed</p>
             <p className="text-xs mt-1">{result.message}</p>
             {result.emailError && (
-              <p className="text-xs mt-1 text-gray-600">Error: {result.emailError}</p>
+              <p className="text-xs mt-1 text-gray-600 dark:text-gray-400">Error: {result.emailError}</p>
             )}
           </div>,
           {
@@ -862,7 +862,7 @@ function ScholarshipApplicationContent() {
           <div>
             <p className="font-semibold">{result.message}</p>
             {result.emailError && (
-              <p className="text-xs mt-1 text-gray-600">Note: {result.emailError}</p>
+              <p className="text-xs mt-1 text-gray-600 dark:text-gray-400">Note: {result.emailError}</p>
             )}
           </div>,
           {
@@ -930,16 +930,16 @@ function ScholarshipApplicationContent() {
   if (isLoading || settingsLoading) {
     return (
       <>
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="bg-white rounded-lg shadow-sm p-8">
+            <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-8">
               <div className="flex items-center justify-center py-12">
                 <div className="flex flex-col items-center gap-4">
-                  <svg className="animate-spin h-12 w-12 text-brand-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <svg className="animate-spin h-12 w-12 text-brand-600 dark:text-brand-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  <p className="text-sm text-gray-600">Loading...</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400">Loading...</p>
                 </div>
               </div>
             </div>
@@ -953,20 +953,20 @@ function ScholarshipApplicationContent() {
     return (
       <>
         <PageBanner title="Scholarship Application" />
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div className="mb-6">
               <BackButton />
             </div>
-            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-              <div className="rounded-lg border-2 border-gray-300 bg-gray-50 p-8 text-center">
+            <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+              <div className="rounded-lg border-2 border-gray-300 bg-gray-50 p-8 text-center dark:border-gray-700 dark:bg-gray-800/60">
                 <div className="mb-4">
-                  <svg className="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="mx-auto h-12 w-12 text-gray-400 dark:text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
                   </svg>
                 </div>
-                <h3 className="text-lg font-semibold text-gray-700 mb-2">Applications will open soon.</h3>
-                <p className="text-sm text-gray-500">
+                <h3 className="text-lg font-semibold text-gray-700 mb-2 dark:text-gray-200">Applications will open soon.</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400">
                   Scholarship applications are currently disabled. Please check back later.
                 </p>
               </div>
@@ -980,9 +980,9 @@ function ScholarshipApplicationContent() {
   if (!data) {
     return (
       <>
-        <div className="min-h-screen bg-gray-50">
+        <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
           <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="bg-white rounded-lg shadow-sm p-8">
+            <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-8">
               <div className="flex items-center justify-center py-12">
                 <div className="flex flex-col items-center gap-4">
                   <p className="text-sm text-error-600 dark:text-error-400">Failed to load profile data</p>
@@ -1003,15 +1003,15 @@ function ScholarshipApplicationContent() {
   return (
     <>
       <PageBanner title="Scholarship Application" />
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-gray-50 dark:bg-gray-950">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-6">
             <BackButton />
           </div>
 
-          <div className="bg-white rounded-lg shadow-sm p-6 sm:p-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Scholarship</h1>
-            <p className="text-gray-600 mb-5">Fill out the form below to apply for UOL Alumni Scholarship or Fee Discount.</p>
+          <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-6 sm:p-8">
+            <h1 className="text-3xl font-bold text-gray-900 mb-2 dark:text-gray-100">Scholarship</h1>
+            <p className="text-gray-600 mb-5 dark:text-gray-400">Fill out the form below to apply for UOL Alumni Scholarship or Fee Discount.</p>
 
             <div className="mb-8 space-y-3" aria-label="Important application notes">
               <Alert
@@ -1120,17 +1120,17 @@ function ScholarshipApplicationContent() {
                 </div>
 
                 {formData.discountType && profileCgpa != null && (
-                  <div className="sm:col-span-2 rounded-lg border border-blue-100 bg-blue-50/80 p-4">
+                  <div className="sm:col-span-2 rounded-lg border border-blue-100 bg-blue-50/80 p-4 dark:border-blue-500/30 dark:bg-blue-500/10">
                     {mergedFeeResult != null ? (
                       <>
                         <div className="flex flex-wrap gap-6 text-sm">
                           <div>
-                            <span className="text-gray-600">Your CGPA</span>
-                            <p className="font-semibold text-gray-900">{profileCgpa.toFixed(2)}</p>
+                            <span className="text-gray-600 dark:text-gray-400">Your CGPA</span>
+                            <p className="font-semibold text-gray-900 dark:text-gray-100">{profileCgpa.toFixed(2)}</p>
                           </div>
                           {applyAdmissionFeeDiscount && (
                             <div>
-                              <span className="text-gray-600">Admission Fee Discount (Standalone)</span>
+                              <span className="text-gray-600 dark:text-gray-400">Admission Fee Discount (Standalone)</span>
                               <p className="font-semibold text-brand-700 dark:text-brand-400">
                                 {mergedFeeResult.admissionFeePercent != null
                                   ? formatDiscountPercentDisplay(mergedFeeResult.admissionFeePercent)
@@ -1139,7 +1139,7 @@ function ScholarshipApplicationContent() {
                             </div>
                           )}
                           <div>
-                            <span className="text-gray-600">Tuition Fee Discount</span>
+                            <span className="text-gray-600 dark:text-gray-400">Tuition Fee Discount</span>
                             <p className="font-semibold text-brand-700 dark:text-brand-400">
                               {mergedFeeResult.tuitionFeePercent != null
                                 ? formatDiscountPercentDisplay(mergedFeeResult.tuitionFeePercent)
@@ -1147,14 +1147,14 @@ function ScholarshipApplicationContent() {
                             </p>
                           </div>
                           <div>
-                            <span className="text-gray-600">High Achiever Discount{alumniMedal ? ` (${alumniMedal})` : ""}</span>
-                            <p className={`font-semibold ${isHighAchiever ? "text-brand-700 dark:text-brand-400" : "text-gray-500"}`}>
+                            <span className="text-gray-600 dark:text-gray-400">High Achiever Discount{alumniMedal ? ` (${alumniMedal})` : ""}</span>
+                            <p className={`font-semibold ${isHighAchiever ? "text-brand-700 dark:text-brand-400" : "text-gray-500 dark:text-gray-400"}`}>
                               {isHighAchiever ? formatDiscountPercentDisplay(highAchieverPercent!) : "0%"}
                             </p>
                           </div>
                           {applicableDiscountPercent != null && (
                             <div>
-                              <span className="text-gray-600">Total Tuition Fee Discount</span>
+                              <span className="text-gray-600 dark:text-gray-400">Total Tuition Fee Discount</span>
                               <p className="font-semibold text-brand-700 dark:text-brand-400">
                                 {formatDiscountPercentDisplay(applicableDiscountPercent)}
                               </p>
@@ -1183,11 +1183,11 @@ function ScholarshipApplicationContent() {
                       <>
                         <div className="flex flex-wrap gap-6 text-sm">
                           <div>
-                            <span className="text-gray-600">Your CGPA</span>
-                            <p className="font-semibold text-gray-900">{profileCgpa.toFixed(2)}</p>
+                            <span className="text-gray-600 dark:text-gray-400">Your CGPA</span>
+                            <p className="font-semibold text-gray-900 dark:text-gray-100">{profileCgpa.toFixed(2)}</p>
                           </div>
                           <div>
-                            <span className="text-gray-600">Applicable discount</span>
+                            <span className="text-gray-600 dark:text-gray-400">Applicable discount</span>
                             <p className="font-semibold text-brand-700 dark:text-brand-400">
                               {baseDiscountPercent != null
                                 ? formatDiscountPercentDisplay(baseDiscountPercent)
@@ -1195,14 +1195,14 @@ function ScholarshipApplicationContent() {
                             </p>
                           </div>
                           <div>
-                            <span className="text-gray-600">High Achiever Discount{alumniMedal ? ` (${alumniMedal})` : ""}</span>
-                            <p className={`font-semibold ${isHighAchiever ? "text-brand-700 dark:text-brand-400" : "text-gray-500"}`}>
+                            <span className="text-gray-600 dark:text-gray-400">High Achiever Discount{alumniMedal ? ` (${alumniMedal})` : ""}</span>
+                            <p className={`font-semibold ${isHighAchiever ? "text-brand-700 dark:text-brand-400" : "text-gray-500 dark:text-gray-400"}`}>
                               {isHighAchiever ? formatDiscountPercentDisplay(highAchieverPercent!) : "0%"}
                             </p>
                           </div>
                           {applicableDiscountPercent != null && (
                             <div>
-                              <span className="text-gray-600">Total Tution Fee Discount</span>
+                              <span className="text-gray-600 dark:text-gray-400">Total Tution Fee Discount</span>
                               <p className="font-semibold text-brand-700 dark:text-brand-400">
                                 {formatDiscountPercentDisplay(applicableDiscountPercent)}
                               </p>
@@ -1634,11 +1634,12 @@ function ScholarshipApplicationContent() {
                         </div>
                         <div>
                           <label className="field-label">
-                            Academic Transcripts and Certificates <span className="text-gray-500">(Optional)</span>
+                            Academic Transcripts and Certificates <span className="text-error-500">*</span>
                           </label>
                           <input
                             type="file"
                             accept="application/pdf,.pdf"
+                            required
                             onChange={(e) => {
                               const f = e.target.files?.[0] ?? null;
                               if (f && f.type !== "application/pdf") {
@@ -1677,7 +1678,7 @@ function ScholarshipApplicationContent() {
                         </div>
                         <div>
                           <label className="field-label">
-                            Curriculum Vitae (CV) <span className="text-gray-500">(Optional)</span>
+                            Curriculum Vitae (CV) <span className="text-gray-500 dark:text-gray-400">(Optional)</span>
                           </label>
                           <input
                             type="file"

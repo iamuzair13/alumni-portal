@@ -256,9 +256,10 @@ export async function POST(
           { key: "docAdmissionLetter", label: "Copy of Admission Letter", slot: "admission-letter" },
           { key: "docAlumniProof", label: "Alumni Card", slot: "alumni-card" },
           { key: "docCnic", label: "CNIC Copy", slot: "cnic" },
+          { key: "docTranscripts", label: "Academic Transcripts and Certificates", slot: "transcripts" },
         ];
         const optionalFiles: Array<{ key: string; label: string; slot: string }> = [
-          { key: "docTranscripts", label: "Academic Transcripts and Certificates", slot: "transcripts" },
+         
           { key: "docCv", label: "Curriculum Vitae (CV)", slot: "cv" },
         ];
 
