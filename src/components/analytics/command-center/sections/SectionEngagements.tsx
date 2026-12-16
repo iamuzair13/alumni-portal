@@ -28,7 +28,7 @@ import { staggerDelay } from "../animation/useStaggeredEntrance";
 
 import { useExpandable } from "../hooks/useExpandable";
 
-import { ccPerksSubsection, ccSectionHeader } from "../theme";
+import { SectionHeader } from "../SectionHeader";
 
 import {
 
@@ -41,6 +41,8 @@ import {
   mapMeetupsEvents,
 
   mapPublicationsSurveys,
+
+  pctOf,
 
 } from "../data/mapPayloadToCards";
 
@@ -166,15 +168,36 @@ export function SectionEngagements({
 
   const activityTotal = activities.ytdTotal;
 
+  const alumniTotal = Number(data?.alumniHeadline?.total ?? data?.kpis?.totalAlumni ?? 0);
+  const chapterMembers =
+    chapters.members > 0
+      ? chapters.members
+      : chapters.nationalMembers + chapters.internationalMembers;
+  const meetupsQuarterTotal = meetups.events.quarter + meetups.meetups.quarter;
+  const meetupsYtdTotal = meetups.events.ytd + meetups.meetups.ytd;
+
+  const share = (part: number, whole: number, label: string) => {
+    const v = pctOf(part, whole);
+    return v == null ? null : { value: v, label };
+  };
+
+  const pcts = {
+    chapters: share(chapterMembers, alumniTotal, "of alumni"),
+    jobs: share(career.jobs.uol, career.jobs.total, "via UOL"),
+    meetups: share(meetupsQuarterTotal, meetupsYtdTotal, "this qtr"),
+    activities: share(activities.quarterTotal, activities.ytdTotal, "this qtr"),
+    publications: share(publications.storiesApproved, publications.stories, "approved"),
+  };
+
 
 
   return (
 
     <>
 
-      <section aria-label="Engagements" className={ccPerksSubsection}>
+      <section aria-label="Engagements">
 
-        <h2 className={ccSectionHeader.violet}>Engagements</h2>
+        <SectionHeader title="Engagements" accent="violet" count={5} />
 
         <MasonryGrid columns="narrow" layout="uniform" className="gap-2">
 
@@ -193,6 +216,8 @@ export function SectionEngagements({
             primaryValue={chapters.national + chapters.international}
 
             secondaryLabel=""
+
+            pct={pcts.chapters}
 
             masonrySize="sm"
 
@@ -229,6 +254,8 @@ export function SectionEngagements({
 
             secondaryLabel=""
 
+            pct={pcts.jobs}
+
             masonrySize="lg"
 
             chartFill
@@ -248,6 +275,12 @@ export function SectionEngagements({
                 uol={career.jobs.uol}
 
                 other={career.jobs.other}
+
+                quarter={career.jobs.quarter}
+
+                ytd={career.jobs.ytd}
+
+                companyRows={career.jobs.companyRows}
 
               />
 
@@ -270,6 +303,8 @@ export function SectionEngagements({
             primaryValue={meetups.events.total + meetups.meetups.total}
 
             secondaryLabel=""
+
+            pct={pcts.meetups}
 
             masonrySize="lg"
 
@@ -308,6 +343,8 @@ export function SectionEngagements({
             primaryValue={activityTotal}
 
             secondaryLabel={activities.quarterLabel ? `${activities.quarterLabel}` : ""}
+
+            pct={pcts.activities}
 
             masonrySize="md"
 
@@ -350,6 +387,8 @@ export function SectionEngagements({
             primaryValue={publications.storiesApproved}
 
             secondaryLabel=""
+
+            pct={pcts.publications}
 
             masonrySize="lg"
 

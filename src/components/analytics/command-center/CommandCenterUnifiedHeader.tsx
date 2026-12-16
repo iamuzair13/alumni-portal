@@ -27,26 +27,34 @@ import { ccAccent } from "./theme";
    ────────────────────────────────────────────────────────────── */
 const tokens = {
   // Heights
-  headerHeight: "h-11 lg:h-12 xl:h-14",
+  headerHeight: "h-12 lg:h-14",
   controlHeight: "h-8 xl:h-9",
-  
-  // Backgrounds
+
+  // Backgrounds — light surfaces for overlay panels
   surface: "bg-white dark:bg-gray-950",
   surfaceElevated: "bg-gray-50/80 dark:bg-gray-900/80",
   surfaceHover: "hover:bg-gray-100/80 dark:hover:bg-gray-800/80",
-  
+
+  // Glass chrome — controls sitting on the deep-green masthead
+  glass:
+    "border border-white/15 bg-white/10 text-emerald-50",
+  glassHover: "hover:bg-white/15",
+  glassActive: "bg-white/20 ring-1 ring-white/20",
+
   // Borders
   border: "border-gray-200/60 dark:border-gray-800/60",
-  borderAccent: "border-amber-200/60 dark:border-amber-500/20",
-  
+  borderAccent: "border-amber-300/30 dark:border-amber-300/25",
+
   // Text
   textPrimary: "text-gray-900 dark:text-gray-100",
   textSecondary: "text-gray-500 dark:text-gray-400",
   textMuted: "text-gray-400 dark:text-gray-500",
-  
+
   // Focus
   focusRing: "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/25 dark:focus-visible:ring-accent-400/30",
-  
+  focusRingOnDark:
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40",
+
   // Transitions
   transition: "transition-[color,background-color,border-color,box-shadow] duration-200 ease-out",
 } as const;
@@ -129,7 +137,8 @@ function Select({
       className={`
         min-w-0 appearance-none bg-transparent py-0 pl-0 pr-6
         text-xs font-medium ${tokens.textPrimary}
-        focus:outline-none cursor-pointer
+        focus-visible:outline-none cursor-pointer
+        dark:[color-scheme:dark]
         disabled:opacity-50 disabled:cursor-not-allowed
         ${className}
       `}
@@ -170,7 +179,7 @@ function DateInput({
       className={`
         w-[7.5rem] bg-transparent py-0
         text-xs font-medium ${tokens.textPrimary}
-        focus:outline-none
+        focus-visible:outline-none
         dark:[color-scheme:dark]
       `}
     />
@@ -452,13 +461,13 @@ function DesktopFilterPopover(props: FilterControlsProps) {
         aria-label="Filters"
         title="Filters"
         className={`
-          inline-flex h-8 w-8 items-center justify-center rounded-lg border
-          ${tokens.border} ${tokens.surfaceElevated} ${tokens.transition}
-          ${tokens.surfaceHover} ${tokens.focusRing}
-          ${open ? "bg-accent-50/90 ring-1 ring-accent-200 dark:bg-accent-500/10 dark:ring-accent-400/30" : ""}
+          inline-flex h-8 w-8 items-center justify-center rounded
+          ${tokens.glass} ${tokens.transition}
+          ${tokens.glassHover} ${tokens.focusRingOnDark}
+          ${open ? tokens.glassActive : ""}
         `}
       >
-        <SlidersHorizontal className="h-3.5 w-3.5 text-gray-500 dark:text-gray-400" aria-hidden />
+        <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
       </button>
 
       <AnimatePresence>
@@ -539,16 +548,15 @@ function TrainedAdminsBadge({
           className={`
             inline-flex items-center gap-1.5
             ${tokens.controlHeight} px-3
-            rounded-lg border ${tokens.borderAccent}
-            bg-amber-50/80 text-xs font-semibold text-amber-800
-            ${tokens.transition} hover:bg-amber-100/80
-            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40
-            dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/20
+            rounded border ${tokens.borderAccent}
+            bg-amber-400/15 text-xs font-semibold text-amber-100
+            ${tokens.transition} hover:bg-amber-400/25
+            focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/50
           `}
           aria-expanded={popoverOpen}
           aria-haspopup="dialog"
         >
-          <UserCog className={`h-3.5 w-3.5 shrink-0 ${amber.icon}`} aria-hidden />
+          <UserCog className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden />
           <AnimatedNumber value={admins.total} />
           <span className="hidden sm:inline">Admins</span>
         </button>
@@ -674,13 +682,16 @@ function MobileFilterSheet({
       {open && (
         <>
           {/* Backdrop */}
-          <motion.div
+          <motion.button
+            type="button"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             className="fixed inset-0 z-[70] bg-black/30 backdrop-blur-sm"
             onClick={onClose}
+            aria-label="Close filters"
+            tabIndex={-1}
           />
           {/* Sheet */}
           <motion.div
@@ -767,14 +778,7 @@ export function CommandCenterUnifiedHeader({
   return (
     <>
       <header
-        className={`
-          sticky top-0 z-50 shrink-0
-          border-b ${tokens.border}
-          ${tokens.surface}
-          shadow-[0_1px_3px_rgba(0,0,0,0.04)]
-          backdrop-blur-xl
-          dark:shadow-[0_1px_3px_rgba(0,0,0,0.2)]
-        `}
+        className="sticky top-0 z-50 shrink-0 bg-accent-800 dark:bg-accent-900"
       >
         <div
           className={`
@@ -783,12 +787,12 @@ export function CommandCenterUnifiedHeader({
           `}
         >
           {/* ═══════════════════════════════════════════════════════
-              ZONE 1: Brand — left, minimal, confident
+              ZONE 1: Brand — registrar's-masthead wordmark
               ═══════════════════════════════════════════════════════ */}
           <div className="flex shrink-0 items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent-500 dark:bg-success-600">
+            <div className="flex h-8 w-8 items-center justify-center rounded border border-white/20 bg-white/10">
               <svg
-                className="h-4 w-4 text-white"
+                className="h-4 w-4 text-emerald-50"
                 aria-hidden="true"
                 viewBox="0 0 24 24"
                 fill="none"
@@ -803,9 +807,14 @@ export function CommandCenterUnifiedHeader({
                 <path d="M8 17v-3" />
               </svg>
             </div>
-            <h1 className="text-sm font-bold tracking-tight text-accent-600 dark:text-success-300 sm:text-base">
-              Portal Analytics
-            </h1>
+            <div className="leading-none">
+              <h1 className="font-display text-[15px] font-semibold tracking-tight text-white sm:text-base">
+                Portal Analytics
+              </h1>
+              <p className="mt-1 hidden text-[10px] font-medium text-emerald-100/60 sm:block">
+                University of Lahore
+              </p>
+            </div>
           </div>
 
           
@@ -822,35 +831,39 @@ export function CommandCenterUnifiedHeader({
             <TrainedAdminsBadge data={data} isLoading={isLoading} />
 
             {/* Divider */}
-            <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-800 sm:block" />
+            <div className="hidden h-6 w-px bg-white/15 sm:block" />
 
             {/* Theme + User */}
             <div className="flex items-center gap-2">
-              <div className="[&_button]:!h-8 [&_button]:!w-8 [&_button]:!rounded-lg [&_button]:!border-gray-200/60 [&_button]:!shadow-sm">
+              <div className="[&_button]:!h-8 [&_button]:!w-8 [&_button]:!rounded [&_button]:!border-white/15 [&_button]:!bg-white/10 [&_button]:!text-emerald-50 [&_button]:!shadow-none [&_button:hover]:!bg-white/15">
                 <ThemeToggleButton />
               </div>
               {status === "loading" && (
-                <span className="h-8 w-8 animate-pulse rounded-full bg-gray-200 dark:bg-gray-800" />
+                <span className="h-8 w-8 animate-pulse rounded-full bg-white/15" />
               )}
               {/* Desktop: filter icon → popover */}
               <DesktopFilterPopover {...filterProps} />
 
               {/* Mobile / tablet: filter sheet */}
-              <Control
-                as="button"
-                icon={<SlidersHorizontal className="h-3.5 w-3.5" />}
-                label="Filters"
+              <button
+                type="button"
                 onClick={() => setMobileFiltersOpen(true)}
-                className="lg:hidden"
+                className={`
+                  inline-flex h-8 items-center gap-2 px-3 lg:hidden
+                  rounded text-xs font-medium
+                  ${tokens.glass} ${tokens.glassHover}
+                  ${tokens.transition} ${tokens.focusRingOnDark}
+                `}
               >
-                <span className="text-xs font-medium ">Filters</span>
-              </Control>
+                <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden />
+                Filters
+              </button>
 
-              {status === "authenticated" && <UserDropdown />}
+              {status === "authenticated" && <UserDropdown onDark />}
               {status === "unauthenticated" && (
                 <Link
                   href="/signin"
-                  className="inline-flex items-center rounded-lg bg-accent-500 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-accent-700 dark:bg-success-600 dark:hover:bg-success-500"
+                  className="inline-flex items-center rounded bg-white/95 px-3 py-1.5 text-xs font-semibold text-accent-800 transition-colors hover:bg-white"
                 >
                   Sign in
                 </Link>
@@ -858,6 +871,8 @@ export function CommandCenterUnifiedHeader({
             </div>
           </div>
         </div>
+        {/* Brass hairline — the register's gilt edge */}
+        <div className="h-px w-full bg-amber-400/50 dark:bg-amber-300/30" aria-hidden />
       </header>
 
       {/* Mobile Filter Sheet */}

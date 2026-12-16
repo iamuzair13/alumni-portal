@@ -16,7 +16,6 @@ export default function AnalyticsDashboardClient() {
     facultyOptions,
     isLoadingFaculties,
     data,
-    trends,
     isLoading,
   } = useCommandCenterData();
 
@@ -28,7 +27,6 @@ export default function AnalyticsDashboardClient() {
     <AnimationReplayProvider>
       <DashboardLayout
         data={data}
-        trends={trends}
         isLoading={isLoading}
         facultyFilter={facultyFilter}
         onFacultyChange={setFacultyFilter}

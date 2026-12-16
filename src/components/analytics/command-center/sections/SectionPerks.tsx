@@ -11,8 +11,9 @@ import { DiscountsMerchantsCardChart } from "../charts/DiscountsMerchantsCardCha
 import { ScholarshipsCardChart } from "../charts/ScholarshipsCardChart";
 import { staggerDelay } from "../animation/useStaggeredEntrance";
 import { useExpandable } from "../hooks/useExpandable";
-import { ccPerksSubsection, ccSectionHeader } from "../theme";
-import { mapCareerBenefits, mapDiscountsMerchants, mapMembershipsPerks } from "../data/mapPayloadToCards";
+import { ccPerksSubsection } from "../theme";
+import { SectionHeader } from "../SectionHeader";
+import { mapCareerBenefits, mapDiscountsMerchants, mapMembershipsPerks, pctOf } from "../data/mapPayloadToCards";
 import { MembershipsExpandPanel } from "../panels/MembershipsExpandPanel";
 import { DiscountsMerchantsExpandPanel } from "../panels/DiscountsMerchantsExpandPanel";
 import { ScholarshipsExpandPanel } from "../panels/ScholarshipsExpandPanel";
@@ -64,10 +65,21 @@ export function SectionPerks({
   const active = activeId ? drawers[activeId] : null;
   const perksTotal = memberships.totalApproved;
 
+  const share = (part: number, whole: number, label: string) => {
+    const v = pctOf(part, whole);
+    return v == null ? null : { value: v, label };
+  };
+
+  const pcts = {
+    memberships: share(memberships.totalApproved, memberships.total, "approved"),
+    merchants: share(discounts.activeMerchants, discounts.merchantCount, "active"),
+    scholarships: share(career.scholarshipsApproved, career.scholarshipsApplied, "approved"),
+  };
+
   return (
     <>
-      <section aria-label="Perks & Benefits" className={`mt-4 ${ccPerksSubsection}`}>
-        <h2 className={ccSectionHeader.violet}>Perks</h2>
+      <section aria-label="Perks & Benefits" className={ccPerksSubsection}>
+        <SectionHeader title="Perks" accent="violet" count={3} />
         <MasonryGrid columns="default" layout="uniform" className="gap-2">
           <AnalyticsCard
             id={CARD_IDS.memberships}
@@ -77,6 +89,7 @@ export function SectionPerks({
             variant="premium"
             primaryValue={perksTotal}
             secondaryLabel=""
+            pct={pcts.memberships}
             masonrySize="md"
             chartFill
             delay={staggerDelay(0, 0.16)}
@@ -100,6 +113,7 @@ export function SectionPerks({
             variant="premium"
             primaryValue={discounts.total}
             secondaryLabel={discountSummary}
+            pct={pcts.merchants}
             masonrySize="md"
             chartFill
             delay={staggerDelay(1, 0.16)}
@@ -108,8 +122,8 @@ export function SectionPerks({
               <DiscountsMerchantsCardChart
                 categories={discounts.categories}
                 total={discounts.total}
+                activeMerchants={discounts.activeMerchants}
                 merchantCount={discounts.merchantCount}
-                merchants={discounts.merchants}
               />
             }
           />
@@ -121,6 +135,7 @@ export function SectionPerks({
             variant="premium"
             primaryValue={career.scholarshipsApproved}
             secondaryLabel=""
+            pct={pcts.scholarships}
             masonrySize="lg"
             chartFill
             delay={staggerDelay(2, 0.16)}

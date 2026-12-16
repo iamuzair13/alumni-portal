@@ -54,7 +54,10 @@ export function PublicationsCardChart({
       Approved: newsletters,
       approvalPct: 100,
     },
-  ];
+  ].map((d) => ({
+    ...d,
+    approvedDisplay: `${formatCompact(d.Approved)} · ${d.approvalPct}%`,
+  }));
 
   const rows = [
     { label: "Success Stories", approved: storiesApproved, total: storiesTotal, color: COLORS.stories },
@@ -117,9 +120,8 @@ export function PublicationsCardChart({
             </Bar>
             <Bar dataKey="Approved" fill="url(#pub-approved-grad)" radius={[3, 3, 0, 0]} isAnimationActive>
               <LabelList
-                dataKey="Approved"
+                dataKey="approvedDisplay"
                 position="top"
-                formatter={formatCompact}
                 style={{ fontSize: 9, fontWeight: 700, fill: "#6366F1" }}
               />
             </Bar>

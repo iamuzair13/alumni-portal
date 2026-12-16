@@ -10,7 +10,6 @@ import {
   MapPin,
 } from "lucide-react";
 import type { ManagementDashboardPayload } from "@/lib/analytics/management-dashboard";
-import type { AlumniTrendPoint } from "@/services/dashboardService";
 import { CategoriesExpandPanel } from "../panels/CategoriesExpandPanel";
 import { HonorExpandPanel } from "../panels/HonorExpandPanel";
 import { LocationExpandPanel } from "../panels/LocationExpandPanel";
@@ -35,9 +34,10 @@ import {
   mapHonorCards,
   mapLocation,
   mapTransitionVelocity,
+  pctOf,
 } from "../data/mapPayloadToCards";
 import { SectionPerks } from "./SectionPerks";
-import { ccSectionHeader } from "../theme";
+import { SectionHeader } from "../SectionHeader";
 
 const CARD_IDS = {
   overview: "alumni-overview",
@@ -52,11 +52,9 @@ const VERIFIED_ONLY = { verifiedOnly: true } as const;
 
 export function SectionAlumni({
   data,
-  trends,
   isLoading,
 }: {
   data: ManagementDashboardPayload | undefined;
-  trends: AlumniTrendPoint[] | undefined;
   isLoading: boolean;
 }) {
   const { activeId, open, close } = useExpandable();
@@ -66,13 +64,36 @@ export function SectionAlumni({
   const honor = mapHonorCards(data, VERIFIED_ONLY);
   const velocity = mapTransitionVelocity(data, VERIFIED_ONLY);
   const location = mapLocation(data, VERIFIED_ONLY);
-  const duringGradPct =
-    velocity.trackedTotal > 0
-      ? Math.round((velocity.buckets.beforeGraduation / velocity.trackedTotal) * 100)
-      : 0;
   const totalCategories = categories.rows.reduce((s, r) => s + r.count, 0);
   const totalOccupation = occupation.rows.reduce((s, r) => s + r.count, 0);
   const totalLocation = location.rows.reduce((s, r) => s + r.count, 0);
+
+  const verifiedBar = overview.headlineBars.find((b) => b.label === "Verified");
+  const topCategory = [...categories.rows].sort((a, b) => b.count - a.count)[0];
+  const employedCount = occupation.rows
+    .filter((r) => r.status === "Employed" || r.status === "Self-employed")
+    .reduce((s, r) => s + r.count, 0);
+  const topRegion = [...location.rows].sort((a, b) => b.count - a.count)[0];
+  const regionLabel = topRegion
+    ? topRegion.region.length > 9
+      ? `${topRegion.region.slice(0, 8)}…`
+      : topRegion.region
+    : "";
+
+  const share = (part: number, whole: number, label: string) => {
+    const v = pctOf(part, whole);
+    return v == null ? null : { value: v, label };
+  };
+
+  const pcts = {
+    overview:
+      verifiedBar?.pct != null ? { value: Math.round(verifiedBar.pct), label: "verified" } : null,
+    categories: share(topCategory?.count ?? 0, totalCategories, topCategory?.tier ?? ""),
+    occupation: share(employedCount, totalOccupation, "employed"),
+    honor: share(honor.delivered, honor.total, "delivered"),
+    velocity: share(velocity.earlyCount, velocity.trackedTotal, "≤3 mo"),
+    location: share(topRegion?.count ?? 0, totalLocation, regionLabel),
+  };
 
   const WIDE_DRAWER_IDS = new Set<string>([
     CARD_IDS.overview,
@@ -114,7 +135,7 @@ export function SectionAlumni({
 
   return (
     <>
-      <h2 className={ccSectionHeader.emerald}>Alumni</h2>
+      <SectionHeader title="Alumni" accent="emerald" count={6} />
       <MasonryGrid columns="default" layout="uniform" className="gap-1.5">
         <AnalyticsCard
           id={CARD_IDS.overview}
@@ -123,6 +144,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={`Total - ${overview.primaryValue}`}
           secondaryLabel=''
+          pct={pcts.overview}
           masonrySize="md"
           chartFill
           delay={staggerDelay(0)}
@@ -135,6 +157,7 @@ export function SectionAlumni({
                   height={h}
                   horizontal={false}
                   showLabels
+                  showPercentages
                 />
               )}
             </FillChart>
@@ -147,6 +170,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={totalCategories}
           secondaryLabel=""
+          pct={pcts.categories}
           masonrySize="md"
           chartFill
           delay={staggerDelay(1)}
@@ -160,6 +184,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={totalOccupation}
           secondaryLabel=""
+          pct={pcts.occupation}
           masonrySize="md"
           chartFill
           delay={staggerDelay(2)}
@@ -173,6 +198,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={honor.total}
           secondaryLabel={`Delivered · ${honor.delivered.toLocaleString()} cards`}
+          pct={pcts.honor}
           masonrySize="md"
           delay={staggerDelay(3)}
           onExpand={open}
@@ -184,6 +210,7 @@ export function SectionAlumni({
                   height={h}
                   horizontal={false}
                   showLabels
+                  showPercentages
                 />
               )}
             </FillChart>
@@ -196,6 +223,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={velocity.trackedTotal}
           secondaryLabel={``}
+          pct={pcts.velocity}
           masonrySize="md"
           chartFill
           delay={staggerDelay(4)}
@@ -209,6 +237,7 @@ export function SectionAlumni({
           accent="emerald"
           primaryValue={totalLocation}
           secondaryLabel=""
+          pct={pcts.location}
           masonrySize="md"
           chartFill
           delay={staggerDelay(5)}

@@ -6,25 +6,16 @@ import { AnimatePresence, motion } from "motion/react";
 import { BarChart3, X } from "lucide-react";
 import { ccAccent } from "./theme";
 
-const accentHeaderBg = {
-  emerald:
-    "bg-gradient-to-br from-success-500/15 to-teal-500/5 dark:from-success-500/20 dark:to-teal-500/10",
-  violet:
-    "bg-gradient-to-br from-violet-500/15 to-purple-500/5 dark:from-violet-500/20 dark:to-purple-500/10",
-  amber:
-    "bg-gradient-to-br from-amber-500/15 to-orange-500/5 dark:from-amber-500/20 dark:to-orange-500/10",
-} as const;
-
 const accentIconBg = {
-  emerald: "bg-success-500 text-white shadow-success-500/30",
-  violet: "bg-violet-500 text-white shadow-violet-500/30",
-  amber: "bg-amber-500 text-white shadow-amber-500/30",
+  emerald: "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/12 dark:text-emerald-400",
+  violet: "bg-violet-50 text-violet-600 dark:bg-violet-500/12 dark:text-violet-400",
+  amber: "bg-amber-50 text-amber-600 dark:bg-amber-500/12 dark:text-amber-400",
 } as const;
 
 const accentTopBar = {
-  emerald: "from-success-500 via-teal-400 to-success-600",
-  violet: "from-violet-500 via-purple-400 to-violet-600",
-  amber: "from-amber-500 via-orange-400 to-amber-600",
+  emerald: "bg-emerald-500/80",
+  violet: "bg-violet-500/80",
+  amber: "bg-amber-500/80",
 } as const;
 
 export function ExpandDrawer({
@@ -98,26 +89,26 @@ export function ExpandDrawer({
                 ? { duration: 0.3, ease: [0.32, 0.72, 0, 1] }
                 : { type: "spring", stiffness: 420, damping: 34 }
             }
-            className={`relative z-[710] flex h-full max-h-[100dvh] w-full flex-col overflow-hidden border border-gray-100 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 ${slideRight ? `max-w-[min(100vw,560px)] rounded-none sm:rounded-l-2xl` : `max-h-[min(88vh,820px)] rounded-2xl border-gray-200/80 dark:border-gray-700/60 ring-1 ${ccAccent[accent].ring}`} ${!slideRight ? maxWidthClass : ""}`}
+            className={`relative z-[710] flex h-full max-h-[100dvh] w-full flex-col overflow-hidden border border-gray-100 bg-white shadow-2xl dark:border-gray-800 dark:bg-gray-900 ${slideRight ? `max-w-[min(100vw,560px)] rounded-none sm:rounded-l-md` : `max-h-[min(88vh,820px)] rounded-md border-gray-200/80 dark:border-gray-700/60 ring-1 ${ccAccent[accent].ring}`} ${!slideRight ? maxWidthClass : ""}`}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className={`h-1 w-full bg-gradient-to-r ${accentTopBar[accent]}`} aria-hidden />
+            <div className={`h-[3px] w-full ${accentTopBar[accent]}`} aria-hidden />
 
             <div
-              className={`sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-gray-100 bg-white/95 px-5 py-4 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95 ${accentHeaderBg[accent]}`}
+              className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 bg-white/95 px-5 py-4 backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95"
             >
               <div className="flex min-w-0 items-start gap-3">
                 <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl shadow-md ${accentIconBg[accent]}`}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded ${accentIconBg[accent]}`}
                 >
                   <BarChart3 className="h-5 w-5" aria-hidden />
                 </div>
                 <div className="min-w-0 pt-0.5">
-                  <h2 className="truncate text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-50">
+                  <h2 className="truncate font-display text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-50">
                     {title}
                   </h2>
                   <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-                    Detailed breakdown · click outside or press Esc to close
+                    Detailed breakdown. Click outside or press Esc to close.
                   </p>
                 </div>
               </div>

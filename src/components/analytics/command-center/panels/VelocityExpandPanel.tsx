@@ -203,7 +203,7 @@ export function VelocityExpandPanel({
         {facultyChartData.length === 0 ? (
           <p className="py-12 text-center text-sm text-gray-400">No faculty transition data</p>
         ) : (
-          <div className="h-[240px] w-full">
+          <div className="h-[240px] w-full" role="img" aria-label="Transition velocity by faculty chart">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={facultyChartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-gray-200 dark:stroke-gray-700" vertical={false} />

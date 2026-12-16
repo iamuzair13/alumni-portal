@@ -15,7 +15,7 @@ function formatCount(n: number): string {
 }
 
 function sliceLabel(minPercent: number) {
-  return ({
+  return function DonutSliceLabel({
     cx,
     cy,
     midAngle,
@@ -31,7 +31,7 @@ function sliceLabel(minPercent: number) {
     outerRadius: number;
     percent?: number;
     value?: number;
-  }) => {
+  }) {
     if (!percent || percent < minPercent || !value) return null;
     const RADIAN = Math.PI / 180;
     const radius = innerRadius + (outerRadius - innerRadius) * 0.5;

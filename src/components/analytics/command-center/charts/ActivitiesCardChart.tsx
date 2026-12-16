@@ -83,6 +83,7 @@ export function ActivitiesCardChart({
       ? `${row.quarter.toLocaleString()} last 3 months`
       : `${row.ytd.toLocaleString()} year to date`,
     value: useYtd ? row.ytd : row.quarter,
+    pct: total > 0 ? Math.round(((useYtd ? row.ytd : row.quarter) / total) * 100) : undefined,
     color: ACTIVITY_COLORS[i % ACTIVITY_COLORS.length],
   }));
 

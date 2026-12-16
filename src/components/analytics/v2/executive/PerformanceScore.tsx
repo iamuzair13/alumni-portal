@@ -108,7 +108,7 @@ export function PerformanceScore({
           fill="none"
           stroke="currentColor"
           strokeWidth={stroke}
-          className="text-gray-200 dark:text-gray-700"
+          className={isCommand ? "text-white/20" : "text-gray-200 dark:text-gray-700"}
         />
         <motion.circle
           cx={center}
@@ -127,8 +127,8 @@ export function PerformanceScore({
       </svg>
       <div className="absolute inset-0 flex items-center justify-center">
         <span
-          className={`font-bold tabular-nums text-gray-900 dark:text-white ${
-            isCommand ? "text-[10px] leading-none" : compact ? "text-lg" : "text-xl"
+          className={`font-semibold tabular-nums ${
+            isCommand ? "text-[10px] leading-none text-white" : `text-gray-900 dark:text-white ${compact ? "text-lg" : "text-xl"}`
           }`}
         >
           {score}
@@ -145,7 +145,7 @@ export function PerformanceScore({
         : "text-error-600 dark:text-error-400";
 
   const titleClass = isCommand
-    ? "text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+    ? "text-[10px] font-medium text-emerald-100/70"
     : compact
       ? "text-[9px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
       : "text-[10px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400";
@@ -158,7 +158,7 @@ export function PerformanceScore({
 
   const expandIcon = isCommand ? (
     <ChevronDown
-      className={`h-3.5 w-3.5 shrink-0 text-gray-400 transition-transform duration-200 group-hover:text-gray-600 dark:text-gray-500 dark:group-hover:text-gray-300 ${
+      className={`h-3.5 w-3.5 shrink-0 text-emerald-100/60 transition-transform duration-200 group-hover:text-emerald-50 ${
         expanded ? "rotate-180" : ""
       }`}
       aria-hidden
@@ -211,8 +211,8 @@ export function PerformanceScore({
   );
 
   const buttonClass = isCommand
-    ? `group inline-flex h-8 w-full min-w-[10.5rem] items-center gap-2 rounded-lg border border-gray-200/80 bg-gray-50/80 px-2 text-left transition-colors hover:border-gray-300 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/40 dark:border-gray-700/80 dark:bg-gray-800/60 dark:hover:border-gray-600 dark:hover:bg-gray-800/90 ${
-        expanded ? "border-gray-300 bg-white ring-1 ring-gray-200 dark:border-gray-600 dark:bg-gray-800 dark:ring-gray-700/80" : ""
+    ? `group inline-flex h-8 w-full min-w-[10.5rem] items-center gap-2 rounded border border-white/15 bg-white/10 px-2 text-left transition-colors hover:border-white/25 hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${
+        expanded ? "border-white/25 bg-white/15 ring-1 ring-white/20" : ""
       } ${needsAttention && !reduced ? "cc-attention-border" : ""}`
     : `flex w-full items-center gap-2.5 rounded-xl border border-gray-200/60 bg-white/80 text-left shadow-sm backdrop-blur-sm transition-colors hover:border-brand-300/60 hover:bg-white dark:border-gray-800 dark:bg-gray-900/50 dark:hover:border-brand-500/40 dark:hover:bg-gray-900/70 ${
         compact ? "px-2.5 py-2" : "gap-3 p-3"

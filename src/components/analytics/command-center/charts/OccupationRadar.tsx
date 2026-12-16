@@ -134,13 +134,21 @@ function VertexDataLabel({
 }
 
 function makeDataLabel(rows: RadarRow[], compact: boolean) {
-  return (props: { x?: number; y?: number; cx?: number; cy?: number; index?: number }) => (
-    <VertexDataLabel
-      {...props}
-      row={rows[props.index ?? 0]}
-      compact={compact}
-    />
-  );
+  return function RadarDataLabel(props: {
+    x?: number;
+    y?: number;
+    cx?: number;
+    cy?: number;
+    index?: number;
+  }) {
+    return (
+      <VertexDataLabel
+        {...props}
+        row={rows[props.index ?? 0]}
+        compact={compact}
+      />
+    );
+  };
 }
 
 /** Occupation pentagon radar — amber polygon profile with vertex count labels. */
@@ -193,7 +201,12 @@ export function OccupationRadar({
     : { top: 20, right: 30, bottom: 16, left: 30 };
 
   return (
-    <div className="h-full w-full bg-transparent " style={{ height }}>
+    <div
+      className="h-full w-full bg-transparent "
+      style={{ height }}
+      role="img"
+      aria-label="Occupation radar chart"
+    >
       <ResponsiveContainer width="180%" height="180%" key={`radar-${replayKey}-${dataKey}`}>
         <RadarChart
           data={chartData}

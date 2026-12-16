@@ -114,11 +114,11 @@ export function DiscountsMerchantsExpandPanel({
   function formatDate(iso: string): string {
     if (!iso) return "—";
     try {
-      return new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
+      return new Intl.DateTimeFormat(undefined, {
         year: "numeric",
         month: "short",
         day: "numeric",
-      });
+      }).format(new Date(iso + "T00:00:00"));
     } catch {
       return iso;
     }
@@ -228,7 +228,7 @@ export function DiscountsMerchantsExpandPanel({
               <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-brand-600 dark:text-brand-400">
                 Top faculties · discount categories
               </h3>
-              <div className="h-[475px] w-full">
+              <div className="h-[475px] w-full" role="img" aria-label="Top faculties by discount category chart">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={facultyChartData} margin={{ top: 8, right: 8, left: 0, bottom: 4 }}>
                     <CartesianGrid

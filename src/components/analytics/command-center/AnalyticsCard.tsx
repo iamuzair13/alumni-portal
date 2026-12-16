@@ -38,6 +38,7 @@ export type AnalyticsCardProps = {
   accent: keyof typeof ccAccent;
   primaryValue: number | string;
   secondaryLabel?: string;
+  pct?: { value: number; label: string } | null;
   trend?: { value: string; positive: boolean };
   chart?: React.ReactNode;
   chartFill?: boolean;
@@ -49,6 +50,24 @@ export type AnalyticsCardProps = {
   emptyIdle?: boolean;
   onExpand: (id: string) => void;
 };
+
+function PctChip({
+  pct,
+  styles,
+}: {
+  pct: { value: number; label: string };
+  styles: { iconBg: string; icon: string };
+}) {
+  return (
+    <span
+      title={`${pct.value}% ${pct.label}`}
+      className={`inline-flex shrink-0 items-baseline gap-1 rounded-[3px] px-1.5 py-0.5 text-[10px] tabular-nums ${styles.iconBg} ${styles.icon}`}
+    >
+      <span className="font-semibold">{pct.value}%</span>
+      <span className="font-normal opacity-75">{pct.label}</span>
+    </span>
+  );
+}
 
 function ValueDisplay({
   primaryValue,
@@ -79,6 +98,7 @@ export function AnalyticsCard({
   accent,
   primaryValue,
   secondaryLabel,
+  pct,
   trend,
   chart,
   masonrySize = "md",
@@ -98,7 +118,7 @@ export function AnalyticsCard({
         delay={delay}
         onClick={() => onExpand(id)}
         aria-label={`Open ${title} details`}
-        className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${ccCardPremium} ${styles.cardPremium} ${masonrySpan[size]} p-3`}
+        className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-colors hover:bg-gray-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:hover:bg-white/[0.03] dark:focus-visible:ring-offset-gray-900 ${ccCardPremium} ${styles.cardPremium} ${masonrySpan[size]} p-3`}
       >
         <div className="mb-1 flex shrink-0 items-center gap-2">
           <div
@@ -108,6 +128,7 @@ export function AnalyticsCard({
           </div>
           <span className={`min-w-0 flex-1 truncate ${ccCardTitle}`}>{title}</span>
           <ValueDisplay primaryValue={primaryValue} valueClass={`shrink-0 ${ccCardValueLg}`} emptyIdle={emptyIdle} />
+          {pct ? <PctChip pct={pct} styles={styles} /> : null}
           {trend ? (
             <span
               className={`inline-flex shrink-0 items-center gap-0.5 text-[10px] font-medium ${
@@ -129,6 +150,7 @@ export function AnalyticsCard({
 
         {chart ? (
           <div
+            aria-hidden="true"
             className={`pointer-events-none min-w-0 overflow-hidden border-t pt-1.5 ${styles.chartDivider} ${chartHeights[size]}`}
           >
             {chart}
@@ -145,7 +167,7 @@ export function AnalyticsCard({
       delay={delay}
       onClick={() => onExpand(id)}
       aria-label={`Open ${title} details`}
-      className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-shadow hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:focus-visible:ring-offset-gray-900 ${ccCard} ${styles.cardDefault} ${masonrySpan[size]} ${compact ? "p-2" : "p-2.5"}`}
+      className={`group flex h-full w-full cursor-pointer flex-col overflow-hidden text-left transition-colors hover:bg-gray-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-500/50 focus-visible:ring-offset-1 dark:hover:bg-white/[0.03] dark:focus-visible:ring-offset-gray-900 ${ccCard} ${styles.cardDefault} ${masonrySpan[size]} ${compact ? "p-2" : "p-2.5"}`}
     >
       <div className="mb-1 flex shrink-0 items-center gap-2">
         <div
@@ -156,6 +178,7 @@ export function AnalyticsCard({
         </div>
         <span className={`min-w-0 flex-1 truncate ${ccCardTitle}`}>{title}</span>
         <ValueDisplay primaryValue={primaryValue} valueClass={`shrink-0  ${valueClass}`} emptyIdle={emptyIdle} />
+        {pct ? <PctChip pct={pct} styles={styles} /> : null}
         {trend ? (
           <span
             className={`inline-flex shrink-0 items-center gap-0.5 text-[10px]  font-medium  ${
@@ -175,6 +198,7 @@ export function AnalyticsCard({
 
       {chart ? (
         <div
+          aria-hidden="true"
           className={`pointer-events-none min-w-0 overflow-hidden border-t pt-1.5  ${styles.chartDivider} ${chartHeights[size]}`}
         >
           {chart}

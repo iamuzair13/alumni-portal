@@ -18,6 +18,7 @@ function VerticalBar({
   quarter,
   color,
   maxVal,
+  sharePct,
   delay,
 }: {
   label: string;
@@ -25,13 +26,21 @@ function VerticalBar({
   quarter: number;
   color: string;
   maxVal: number;
+  sharePct: number | null;
   delay: number;
 }) {
   const heightPct = maxVal > 0 ? Math.max(6, (total / maxVal) * 100) : 6;
   return (
     <div className="flex flex-1 flex-col items-center gap-1.5">
       {/* Value label on top */}
-      <span className="text-sm font-bold tabular-nums text-gray-900 dark:text-white">{total}</span>
+      <span className="text-sm font-bold tabular-nums text-gray-900 dark:text-white">
+        {total}
+        {sharePct != null ? (
+          <span className="ml-1 text-[9px] font-medium text-gray-400 dark:text-gray-500">
+            {sharePct}%
+          </span>
+        ) : null}
+      </span>
 
       {/* Bar */}
       <div
@@ -76,6 +85,8 @@ export function MeetupsEventsCardChart({
   if (!hasData) return <ChartEmpty height={88} variant="premium" />;
 
   const maxVal = Math.max(events.total, meetups.total, 1);
+  const combined = events.total + meetups.total;
+  const share = (v: number) => (combined > 0 ? Math.round((v / combined) * 100) : null);
 
   return (
     <div className="flex h-full min-h-0 w-full items-end justify-center gap-6 pb-1">
@@ -85,6 +96,7 @@ export function MeetupsEventsCardChart({
         quarter={events.quarter}
         color={EVENTS_COLOR}
         maxVal={maxVal}
+        sharePct={share(events.total)}
         delay={0}
       />
       <div className="mb-8 h-px w-px self-stretch border-l border-dashed border-gray-200 dark:border-gray-700" />
@@ -94,6 +106,7 @@ export function MeetupsEventsCardChart({
         quarter={meetups.quarter}
         color={MEETUPS_COLOR}
         maxVal={maxVal}
+        sharePct={share(meetups.total)}
         delay={0.1}
       />
     </div>

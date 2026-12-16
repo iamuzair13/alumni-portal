@@ -104,7 +104,7 @@ export function ChapterVerticalBarChart({
   const tickColor = accent === "emerald" ? "#047857" : "#6d28d9";
 
   return (
-    <div className="w-full overflow-hidden rounded-lg bg-white/50 p-1 dark:bg-gray-900/20" style={{ height }}>
+    <div role="img" aria-label="Bar chart" className="w-full overflow-hidden rounded-lg bg-white/50 p-1 dark:bg-gray-900/20" style={{ height }}>
       <ResponsiveContainer width="100%" height={height} key={`chapter-v-${accent}-${replayKey}`}>
         <BarChart
           data={chartData}

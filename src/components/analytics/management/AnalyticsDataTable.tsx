@@ -20,7 +20,7 @@ export default function AnalyticsDataTable({
 }) {
   if (isLoading) {
     return (
-      <div className="space-y-3">
+      <div className="space-y-3" role="status" aria-label="Loading table">
         {Array.from({ length: 4 }).map((_, i) => (
           <div key={i} className="flex gap-4">
             {columns.map((_, j) => (

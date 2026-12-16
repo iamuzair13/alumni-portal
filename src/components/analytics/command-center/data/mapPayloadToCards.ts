@@ -42,6 +42,11 @@ export function mapSparklineData(trends: AlumniTrendPoint[] | undefined): number
   return (trends ?? []).map((t) => t.total);
 }
 
+/** part/whole as a rounded percentage; null when the denominator is empty. */
+export function pctOf(part: number, whole: number): number | null {
+  return whole > 0 ? Math.round((part / whole) * 100) : null;
+}
+
 export function mapAlumniOverview(data: ManagementDashboardPayload | undefined) {
   const ah = data?.alumniHeadline;
   const kpis = data?.kpis;

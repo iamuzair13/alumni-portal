@@ -130,9 +130,9 @@ export function JobsExpandPanel({
 
       <div className="flex">
         <section className="flex w-full flex-col rounded-xl border border-gray-200/80 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/40">
-          <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
             Jobs by Company
-          </h4>
+          </h3>
           <div className="max-h-[475px] overflow-y-auto pr-1">
             <AnalyticsDataTable
               isLoading={isLoading}
@@ -149,9 +149,9 @@ export function JobsExpandPanel({
         </section>
 
         <section className="w-full rounded-xl border border-gray-200/80 bg-gray-50/50 p-4 dark:border-gray-800 dark:bg-gray-900/40">
-          <h4 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
+          <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-violet-600 dark:text-violet-400">
             Top job companies
-          </h4>
+          </h3>
           {companyChart.length === 0 ? (
             <p className="py-12 text-center text-sm text-gray-400">No companies recorded</p>
           ) : (

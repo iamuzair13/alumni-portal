@@ -11,7 +11,12 @@ export function Gauge({ score, size = 48 }: { score: number; size?: number }) {
   const center = size / 2;
 
   return (
-    <div className="relative mx-auto shrink-0" style={{ width: size, height: size }}>
+    <div
+      className="relative mx-auto shrink-0"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`Score: ${score}`}
+    >
       <svg className="-rotate-90" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
         <circle
           cx={center}

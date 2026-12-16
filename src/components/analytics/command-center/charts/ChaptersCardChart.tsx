@@ -45,7 +45,7 @@ export function ChaptersCardChart({
         >
           {nationalPct > 18 && (
             <span className="whitespace-nowrap px-2 text-[10px] font-bold text-white">
-              {nationalCount}
+              {nationalCount} · {Math.round(nationalPct)}%
             </span>
           )}
         </motion.div>
@@ -58,7 +58,7 @@ export function ChaptersCardChart({
         >
           {intlPct > 18 && (
             <span className="whitespace-nowrap px-2 text-[10px] font-bold text-white">
-              {internationalCount}
+              {internationalCount} · {Math.round(intlPct)}%
             </span>
           )}
         </motion.div>

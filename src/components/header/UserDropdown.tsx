@@ -10,7 +10,7 @@ import { uploadsImageUrl } from "@/lib/uploadsImageUrl";
 const PLACEHOLDER_AVATAR = "/images/person.jpg";
 const failedAvatarUrls = new Set<string>();
 
-export default function UserDropdown({ inline = false }: { inline?: boolean }) {
+export default function UserDropdown({ inline = false, onDark = false }: { inline?: boolean; onDark?: boolean }) {
   const { data: session, status } = useSession();
   const [isOpen, setIsOpen] = useState(false);
   const [openUpwards, setOpenUpwards] = useState(false);
@@ -194,9 +194,13 @@ function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
       <button
         ref={buttonRef}
         onClick={toggleDropdown}
-        className="dropdown-toggle flex  items-center rounded-xl px-2 py-1.5 text-accent-600 transition-colors hover:bg-gray-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[accent-500]/20 dark:text-success-200 dark:hover:bg-gray-800 dark:focus-visible:ring-success-400/30 "
+        className={`dropdown-toggle flex items-center rounded-xl px-2 py-1.5 transition-colors focus:outline-none focus-visible:ring-2 ${
+          onDark
+            ? "text-white hover:bg-white/10 focus-visible:ring-white/40"
+            : "text-accent-600 hover:bg-gray-100 focus-visible:ring-[accent-500]/20 dark:text-success-200 dark:hover:bg-gray-800 dark:focus-visible:ring-success-400/30"
+        }`}
       >
-        <span className="mr-3 h-11 w-11 overflow-hidden rounded-full border border-gray-200 bg-gray-50 dark:border-gray-700 dark:bg-gray-800">
+        <span className={`mr-3 h-11 w-11 overflow-hidden rounded-full border bg-gray-50 dark:bg-gray-800 ${onDark ? "border-white/25" : "border-gray-200 dark:border-gray-700"}`}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={avatarSrc}
@@ -214,16 +218,16 @@ function toggleDropdown(e: React.MouseEvent<HTMLButtonElement, MouseEvent>) {
         </span>
 
         <span className="mr-1 flex flex-col items-start">
-          <span className="block text-theme-sm font-medium text-accent-600 dark:text-success-200">
+          <span className={`block text-theme-sm font-medium ${onDark ? "text-white" : "text-accent-600 dark:text-success-200"}`}>
             {status === "loading" ? "Loading" : session?.user?.name || "User"}
           </span>
           {roleBadge}
         </span>
 
         <svg
-          className={`text-accent-600 transition-transform duration-200 dark:text-success-200 ${
-            isOpen ? "rotate-180" : ""
-          }`}
+          className={`transition-transform duration-200 ${
+            onDark ? "text-emerald-200" : "text-accent-600 dark:text-success-200"
+          } ${isOpen ? "rotate-180" : ""}`}
           width="18"
           height="20"
           viewBox="0 0 18 20"

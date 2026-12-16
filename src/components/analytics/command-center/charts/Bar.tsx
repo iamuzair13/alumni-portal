@@ -9,7 +9,7 @@ import { useAnimationReplay } from "../animation/AnimationReplayContext";
 import { useReducedMotion } from "../animation/useReducedMotion";
 import { ChartEmpty } from "./ChartEmpty";
 
-const labelStyle = { fontSize: 12, fontWeight: 600, fill: "currentColor" } as const;
+const labelStyle = { fontSize: 10, fontWeight: 600, fill: "currentColor" } as const;
 
 function formatBarLabel(value: unknown): string {
   return typeof value === "number" && Number.isFinite(value) ? value.toLocaleString() : "";
@@ -123,14 +123,21 @@ export function BarChartMini({
 
   const total = filtered.reduce((sum, d) => sum + d.value, 0);
 
-  const chartData = filtered.map((d, i) => ({
-    label: d.label.length > 10 ? `${d.label.slice(0, 9)}…` : d.label,
-    value: d.value,
-    percentage: d.pct !== undefined ? Math.round(d.pct) : total > 0 ? Math.round((d.value / total) * 100) : 0,
-    pctSuffix: d.pctLabel ?? "",
-    fill: d.color ?? colorAt(i),
-    index: i,
-  }));
+  const chartData = filtered.map((d, i) => {
+    const percentage =
+      d.pct !== undefined ? Math.round(d.pct) : total > 0 ? Math.round((d.value / total) * 100) : 0;
+    return {
+      label: d.label.length > 10 ? `${d.label.slice(0, 9)}…` : d.label,
+      value: d.value,
+      percentage,
+      pctSuffix: d.pctLabel ?? "",
+      topLabel: showPercentages
+        ? `${d.value.toLocaleString()} · ${percentage}%`
+        : d.value.toLocaleString(),
+      fill: d.color ?? colorAt(i),
+      index: i,
+    };
+  });
 
   if (horizontal) {
     const maxLabelLen = Math.max(...chartData.map((d) => d.label.length), 4);
@@ -220,12 +227,12 @@ export function BarChartMini({
       style={{ height }}
     >
       <ResponsiveContainer width="100%" height={height} key={`bar-v-${replayKey}`}>
-        <BarChart data={chartData} margin={{ top: showLabels ? 28 : 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%" barGap={4} maxBarSize={52}>
+        <BarChart data={chartData} margin={{ top: showLabels ? 20 : 4, right: 4, bottom: 0, left: 4 }} barCategoryGap="20%" barGap={4} maxBarSize={32}>
           <XAxis
             dataKey="label"
-            tick={{ fontSize: 11, fill: "currentColor" }}
+            tick={{ fontSize: 9, fontWeight: 600, fill: "currentColor" }}
             className="text-gray-500 dark:text-gray-400"
-            axisLine={false}
+            axisLine={{ stroke: "currentColor" }}
             tickLine={false}
             interval={0}
           />
@@ -245,22 +252,11 @@ export function BarChartMini({
                 // Recharts uses animationBegin on Bar; stagger via begin offset per cell index
               />
             ))}
-            {showLabels ? (
+            {showLabels || showPercentages ? (
               <LabelList
-                dataKey="value"
+                dataKey="topLabel"
                 position="top"
-                formatter={formatBarLabel}
                 style={labelStyle}
-              />
-            ) : null}
-            {showPercentages ? (
-              <LabelList
-                dataKey="percentage"
-                content={(props) => {
-                  const p = props as PctLabelProps & { index?: number };
-                  const entry = chartData[p.index ?? 0];
-                  return <PctLabel {...p} suffix={entry?.pctSuffix} isHorizontal={false} />;
-                }}
               />
             ) : null}
           </Bar>

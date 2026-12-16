@@ -1,97 +1,52 @@
 "use client";
 
 import React from "react";
-import { ChartEmpty } from "./ChartEmpty";
-
-const AVATAR_COLORS = [
-  "bg-success-100 text-success-700",
-  "bg-sky-100 text-sky-700",
-  "bg-amber-100 text-amber-700",
-  "bg-brand-100 text-brand-700",
-  "bg-purple-100 text-purple-700",
-  "bg-error-100 text-error-700",
-];
-
-function initials(name: string): string {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
-}
-
-type MerchantRow = {
-  id: number;
-  business_name: string;
-  discount_type: string;
-  start_date: string;
-  end_date: string;
-  discount_pct: number;
-  status: "active" | "expired";
-};
+import { CardColumns } from "./CardColumns";
+import { colorAt } from "@/components/analytics/v2/charts/chartColors";
 
 export function DiscountsMerchantsCardChart({
   categories,
   total,
-  merchantCount,
-  merchants = [],
+  activeMerchants = 0,
+  merchantCount = 0,
 }: {
   categories: Array<{ key: string; label: string; value: number }>;
   total: number;
-  merchantCount: number;
-  merchants?: MerchantRow[];
+  activeMerchants?: number;
+  merchantCount?: number;
 }) {
-  if (merchantCount === 0) {
-    return <ChartEmpty height={100} variant="premium" message="No merchants added yet" />;
-  }
+  const categoryBars = categories
+    .filter((c) => c.value > 0)
+    .map((c, i) => ({
+      label: c.label.length <= 6 ? c.label : c.label.slice(0, 5),
+      fullLabel: c.label,
+      value: c.value,
+      color: colorAt(i),
+    }))
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 5);
 
-  const visible = merchants.slice(0, 4);
-  const remaining = merchantCount - visible.length;
+  const categoryTotal = categories.reduce((s, c) => s + c.value, 0);
+
+  // Categories unpopulated → fall back to merchant status split
+  const bars =
+    categoryBars.length > 0
+      ? categoryBars
+      : [
+          { label: "Active", value: activeMerchants, color: "#8b5cf6" },
+          {
+            label: "Expired",
+            value: Math.max(0, merchantCount - activeMerchants),
+            color: "#c4b5fd",
+          },
+        ];
 
   return (
-    <div className="flex h-full w-full flex-col justify-center gap-1.5">
-      {visible.map((m, i) => {
-        const avatarColor = AVATAR_COLORS[i % AVATAR_COLORS.length];
-        const isActive = m.status === "active";
-        return (
-          <div
-            key={m.id}
-            className="flex items-center gap-2 overflow-hidden rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 dark:border-gray-700 dark:bg-gray-800"
-          >
-            <span
-              className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[9px] font-bold ${avatarColor}`}
-              aria-hidden="true"
-            >
-              {initials(m.business_name)}
-            </span>
-
-            <span className="min-w-0 flex-1 truncate text-[10px] font-semibold text-gray-700 dark:text-gray-300">
-              {m.business_name}
-            </span>
-
-            <span className="shrink-0 text-[10px] font-bold tabular-nums text-violet-600 dark:text-violet-400">
-              {m.discount_pct}%
-            </span>
-
-            <span
-              className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${
-                isActive
-                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400"
-                  : "bg-red-100 text-red-600 dark:bg-red-900/20 dark:text-red-400"
-              }`}
-            >
-              {isActive ? "Active" : "Expired"}
-            </span>
-          </div>
-        );
-      })}
-
-      {remaining > 0 && (
-        <div className="flex items-center justify-center rounded-lg border border-dashed border-gray-200 px-2 py-1 dark:border-gray-700">
-          <span className="text-[10px] text-gray-400">+{remaining} more</span>
-        </div>
-      )}
-    </div>
+    <CardColumns
+      bars={bars}
+      total={categoryBars.length > 0 ? categoryTotal || total : merchantCount}
+      emptyHeight={100}
+      emptyMessage="No discount data"
+    />
   );
 }

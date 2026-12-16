@@ -1,20 +1,15 @@
 "use client";
 
 import React from "react";
-import { motion } from "motion/react";
+import { CardColumns } from "./CardColumns";
 
-type MembershipRow = {
-  label: string;
-  approved: number;
-  applied: number;
-  gradient: string;
-};
-
-const ROWS_META = [
-  { key: "gym",     label: "Gym",           gradient: "from-brand-500 to-purple-500" },
-  { key: "pool",    label: "Swimming Pool",  gradient: "from-sky-400 to-cyan-500" },
-  { key: "qalander",label: "Qalandars Club", gradient: "from-amber-400 to-orange-500" },
+const FACILITY_META = [
+  { key: "gym",      label: "Gym",      color: "#1c8353" },
+  { key: "pool",     label: "Pool",     color: "#0ea5e9" },
+  { key: "qalander", label: "Qalandars", color: "#f59e0b" },
 ] as const;
+
+const APPLIED_COLOR = "#cbd5e1";
 
 export function MembershipsCardChart({
   gymApproved,
@@ -31,63 +26,35 @@ export function MembershipsCardChart({
   qalanderApproved: number;
   qalanderApplied: number;
 }) {
-  const rows: MembershipRow[] = [
-    { label: "Gym",           approved: gymApproved,      applied: gymApplied,      gradient: ROWS_META[0].gradient },
-    { label: "Swimming Pool",  approved: poolApproved,     applied: poolApplied,     gradient: ROWS_META[1].gradient },
-    { label: "Qalandars Club", approved: qalanderApproved, applied: qalanderApplied, gradient: ROWS_META[2].gradient },
-  ];
+  const appliedByKey = {
+    gym: gymApplied,
+    pool: poolApplied,
+    qalander: qalanderApplied,
+  } as const;
+  const approvedByKey = {
+    gym: gymApproved,
+    pool: poolApproved,
+    qalander: qalanderApproved,
+  } as const;
 
-  const totalApproved = gymApproved + poolApproved + qalanderApproved;
-  const totalApplied  = gymApplied  + poolApplied  + qalanderApplied;
+  const totalApplied = gymApplied + poolApplied + qalanderApplied;
 
-  /* ── Empty state: nothing applied at all ── */
-  if (totalApplied === 0) {
-    return (
-      <div className="flex h-full w-full flex-col justify-center gap-2">
-        <p className="text-xs font-medium text-gray-500 dark:text-gray-400">
-          No applications received yet
-        </p>
-      </div>
-    );
-  }
+  const bars = FACILITY_META.map(({ key, label, color }) => ({
+    label,
+    value: approvedByKey[key],
+    color,
+    secondary: { value: appliedByKey[key], color: APPLIED_COLOR },
+  }));
 
-  /* ── Data state: progress bars (approved / applied) ── */
   return (
-    <div className="flex h-full w-full flex-col justify-center gap-2.5">
-      {totalApproved === 0 && (
-        <p className="text-[10px] font-medium text-gray-400 dark:text-gray-500">
-          No memberships approved yet
-        </p>
-      )}
-      {rows.map((row) => {
-        const hasApplied = row.applied > 0;
-        const approvedPct = hasApplied ? (row.approved / row.applied) * 100 : 0;
-        return (
-          <div key={row.label} className="space-y-1">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-gray-700 dark:text-gray-300">
-                {row.label}
-              </span>
-              
-
-              <span className="text-[11px] font-bold tabular-nums text-gray-900 dark:text-white">
-                {row.approved}
-                {hasApplied && (
-                  <span className="font-normal text-gray-400"> / {row.applied}</span>
-                )}
-              </span>
-            </div>
-            <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
-              <motion.div
-                initial={{ width: 0 }}
-                animate={{ width: `${approvedPct}%` }}
-                transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-                className={`absolute inset-y-0 left-0 rounded-full bg-gradient-to-r ${row.gradient}`}
-              />
-            </div>
-          </div>
-        );
-      })}
-    </div>
+    <CardColumns
+      bars={bars}
+      total={totalApplied}
+      emptyMessage="No applications received yet"
+      legend={[
+        { label: "Approved", color: "#475569" },
+        { label: "Applied", color: APPLIED_COLOR },
+      ]}
+    />
   );
 }

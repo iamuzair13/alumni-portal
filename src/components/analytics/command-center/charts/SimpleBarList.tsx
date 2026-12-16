@@ -10,6 +10,8 @@ export type SimpleBarItem = {
   value: number;
   color: string;
   detail?: string;
+  /** Share of the row's total, rendered next to the value */
+  pct?: number;
 };
 
 function SimpleBarRow({
@@ -39,6 +41,11 @@ function SimpleBarRow({
         </div>
         <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums text-gray-900 dark:text-white">
           {item.value.toLocaleString()}
+          {item.pct != null ? (
+            <span className="ml-1 text-[10px] font-medium text-gray-400 dark:text-gray-500">
+              {item.pct}%
+            </span>
+          ) : null}
         </span>
       </div>
 
