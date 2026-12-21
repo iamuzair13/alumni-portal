@@ -6,8 +6,9 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { cardStatusKey } from "@/app/queries/fetch-card-status";
+import { useAlumniFullDetails } from "@/app/queries/alumni-profile";
 import PassportPhotoCropModal from "@/components/ui/PassportPhotoCropModal";
 import Alert from "@/components/ui/alert/Alert";
 import {
@@ -159,30 +160,15 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
   // Watch address preference to show/hide address field
   const addressPreference = watch("addressPreference");
 
-  const alumniDetailsQuery = useQuery<any, Error>({
-    queryKey: ["alumni", "full-details", sapId],
-    enabled: !!sapId && sapId.trim() !== "",
-    queryFn: async ({ signal }) => {
-      const res = await fetch(`/api/alumni/${encodeURIComponent(sapId)}/full-details`, {
-        signal,
-        headers: { accept: "application/json" },
-      });
-      if (!res.ok) {
-        throw new Error("Failed to load alumni details");
-      }
-      return res.json();
-    },
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: true,
-    refetchOnReconnect: true,
-    refetchOnMount: "always",
-  });
+  // Shares the ["alumni","full-details",sapId] cache entry with the page-level
+  // useAlumniFullDetails — MUST use the same hook so the cached shape (the
+  // unwrapped item) is identical for every observer.
+  const alumniDetailsQuery = useAlumniFullDetails(sapId);
 
   // Auto-fetch alumni details when component mounts or sapId changes
   useEffect(() => {
     if (!alumniDetailsQuery.data) return;
-    const alumni = (alumniDetailsQuery.data as any)?.item;
+    const alumni = alumniDetailsQuery.data as any;
     if (alumni) {
       if (alumni.alumniname) setFetchedName(alumni.alumniname);
       if (alumni.facultyname) setFetchedFaculty(alumni.facultyname);
@@ -218,7 +204,7 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
     timeZone: "UTC",
   });
   const cnicFromQuery = (() => {
-    const alumni = (alumniDetailsQuery.data as any)?.item;
+    const alumni = alumniDetailsQuery.data as any;
     if (!alumni) return "";
     const cnicValue =
       (alumni as { cnicpassport?: unknown; cnicPassport?: unknown; cnicOrPassport?: unknown }).cnicpassport ??
@@ -230,7 +216,7 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
   const cnicDisplayValue = cnicFromQuery || fetchedCnicPassport || String(cnicPassport || "").trim();
 
   // Auto-fetched contact details — required before the application can be submitted.
-  const alumniItem = (alumniDetailsQuery.data as any)?.item;
+  const alumniItem = alumniDetailsQuery.data as any;
   const emailDisplayValue = String(
     alumniItem?.personalemail || alumniItem?.officialemail || alumniItem?.universityemail || "",
   ).trim();
