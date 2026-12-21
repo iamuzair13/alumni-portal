@@ -19,6 +19,9 @@ export type CardData = {
   createdat: string | null;
   reason_onhold: string | null;
   validity_date?: string | null;
+  resubmitted_at?: string | null;
+  admin_acknowledged_at?: string | null;
+  resubmission_changed_fields?: { field: string; old: string | null; new: string | null }[] | null;
 };
 
 export const cardStatusKey = (sapId: string | undefined) => ["alumni", "card", sapId ?? ""];

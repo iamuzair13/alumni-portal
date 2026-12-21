@@ -10,6 +10,7 @@ import { existsSync } from "fs";
 import { getCardImageCandidates, resolvePreferredCardImage } from "@/lib/alumniCardImage";
 import { ALUMNI_CARD_VALIDITY_ISO } from "@/lib/cardValidity";
 import { composeCardDeliveryAddress } from "@/lib/cardDeliveryAddress";
+import { sessionUserId } from "@/lib/cardResubmission";
 
 export async function GET(_: Request, ctx: { params: Promise<{ sapid: string }> }) {
   try {
@@ -26,6 +27,15 @@ export async function GET(_: Request, ctx: { params: Promise<{ sapid: string }> 
     // Fetch card data (by SAP ID or registration number)
     const rows = await sql/* sql */`
       SELECT c.cardid, c.alumniid, c.cnicno, c.cardaddress, c.delivery_city, c.delivery_society_name, c.delivery_street_no, c.delivery_house_no, c.status, c.cardpicture, c.card_image, c.createdat, c.reason_onhold, c.validity_date,
+             c.resubmitted_at, c.admin_acknowledged_at,
+             (
+               SELECT h.changed_fields
+               FROM public.tblcard_status_history h
+               WHERE h.alumniid = c.alumniid
+                 AND h.change_source = 'applicant_resubmission'
+               ORDER BY h.created_at DESC
+               LIMIT 1
+             ) AS resubmission_changed_fields,
              a.sapid, a.personalemail, a.officialemail, a.universityemail,
              a.image1 AS alumni_image1, a.image2 AS alumni_image2
       FROM public.tblcard c
@@ -91,6 +101,9 @@ export async function GET(_: Request, ctx: { params: Promise<{ sapid: string }> 
           createdat: r.createdat,
           reason_onhold: r.reason_onhold,
           validity_date: r.validity_date,
+          resubmitted_at: (r as { resubmitted_at?: unknown }).resubmitted_at ?? null,
+          admin_acknowledged_at: (r as { admin_acknowledged_at?: unknown }).admin_acknowledged_at ?? null,
+          resubmission_changed_fields: (r as { resubmission_changed_fields?: unknown }).resubmission_changed_fields ?? null,
         },
         alumni_profile: {
           image1: rr.alumni_image1 ?? null,
@@ -349,46 +362,65 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ sapid: string
     // If status is "Onhold", add a default note to the comment field
     let dbCardRows: Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }> = [];
     try {
-      if (finalStatus === "Onhold") {
-        // Add default note about profile picture when status is set to Onhold
-        const defaultNote = "Please update your profile picture to proceed with the Alumni Card application. You can upload your photo from the profile section.";
+      const adminUserId = sessionUserId(session);
+      dbCardRows = await sql.begin(async (tx) => {
+        let rows: Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }>;
+        if (finalStatus === "Onhold") {
+          // Add default note about profile picture when status is set to Onhold
+          const defaultNote = "Please update your profile picture to proceed with the Alumni Card application. You can upload your photo from the profile section.";
 
-        dbCardRows = await sql/* sql */`
-          UPDATE public.tblcard c
-          SET 
-            status = ${finalStatus}, 
-            reason_onhold = ${reasonOnhold},
-            comment = ${defaultNote}
-          FROM public.tbl_alumni a
-          WHERE a.alumniid = c.alumniid 
-            AND (
-              TRIM(COALESCE(a.sapid, '')) = ${normalizedSapid}
-              OR TRIM(COALESCE(a.registrationno, '')) = ${normalizedSapid}
-            )
-          RETURNING c.cardid, c.alumniid, c.status, c.reason_onhold
-        ` as Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }>;
-      } else {
-        dbCardRows = await sql/* sql */`
-          UPDATE public.tblcard c
-          SET 
-            status = ${finalStatus},
-            reason_onhold = NULL,
-            validity_date = CASE
-              WHEN ${shouldSetDeliveredValidity} THEN ${ALUMNI_CARD_VALIDITY_ISO}::date
-              ELSE c.validity_date
-            END
-          FROM public.tbl_alumni a
-          WHERE a.alumniid = c.alumniid
-            AND (
-              TRIM(COALESCE(a.sapid, '')) = ${normalizedSapid}
-              OR TRIM(COALESCE(a.registrationno, '')) = ${normalizedSapid}
-            )
-          RETURNING c.cardid, c.alumniid, c.status, c.reason_onhold
-        ` as Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }>;
-      }
+          rows = await tx/* sql */`
+            UPDATE public.tblcard c
+            SET
+              status = ${finalStatus},
+              reason_onhold = ${reasonOnhold},
+              comment = ${defaultNote},
+              admin_acknowledged_at = CASE WHEN c.resubmitted_at IS NOT NULL THEN NOW() ELSE c.admin_acknowledged_at END,
+              admin_acknowledged_by = CASE WHEN c.resubmitted_at IS NOT NULL THEN ${adminUserId} ELSE c.admin_acknowledged_by END
+            FROM public.tbl_alumni a
+            WHERE a.alumniid = c.alumniid
+              AND (
+                TRIM(COALESCE(a.sapid, '')) = ${normalizedSapid}
+                OR TRIM(COALESCE(a.registrationno, '')) = ${normalizedSapid}
+              )
+            RETURNING c.cardid, c.alumniid, c.status, c.reason_onhold
+          ` as Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }>;
+        } else {
+          rows = await tx/* sql */`
+            UPDATE public.tblcard c
+            SET
+              status = ${finalStatus},
+              reason_onhold = NULL,
+              validity_date = CASE
+                WHEN ${shouldSetDeliveredValidity} THEN ${ALUMNI_CARD_VALIDITY_ISO}::date
+                ELSE c.validity_date
+              END,
+              admin_acknowledged_at = CASE WHEN c.resubmitted_at IS NOT NULL THEN NOW() ELSE c.admin_acknowledged_at END,
+              admin_acknowledged_by = CASE WHEN c.resubmitted_at IS NOT NULL THEN ${adminUserId} ELSE c.admin_acknowledged_by END
+            FROM public.tbl_alumni a
+            WHERE a.alumniid = c.alumniid
+              AND (
+                TRIM(COALESCE(a.sapid, '')) = ${normalizedSapid}
+                OR TRIM(COALESCE(a.registrationno, '')) = ${normalizedSapid}
+              )
+            RETURNING c.cardid, c.alumniid, c.status, c.reason_onhold
+          ` as Array<{ cardid: number; alumniid: number; status: string | null; reason_onhold: string | null }>;
+        }
+
+        if (rows[0] && String(currentStatus ?? "") !== String(rows[0].status ?? "")) {
+          await tx/* sql */`
+            INSERT INTO public.tblcard_status_history
+              (alumniid, cardid, from_status, to_status, changed_by, change_source, changed_fields)
+            VALUES
+              (${rows[0].alumniid}, ${rows[0].cardid}, ${currentStatus ?? null}, ${finalStatus},
+               ${adminUserId}, 'admin', NULL)
+          `;
+        }
+        return rows;
+      });
     } catch {
-      return NextResponse.json({ 
-        error: "Database error while updating card status" 
+      return NextResponse.json({
+        error: "Database error while updating card status"
       }, { status: 500 });
     }
 

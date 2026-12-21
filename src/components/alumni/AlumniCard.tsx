@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { TimeIcon, LockIcon, GroupIcon, EyeIcon, UserIcon, MailIcon, TrashBinIcon, PlusIcon, CheckCircleIcon, ArrowUpIcon, ArrowDownIcon, FileIcon, BoxIconLine, CopyIcon, PencilIcon, DownloadIcon } from "@/icons";
 import { AlumniExpandableDetails } from "./AlumniExpandableDetails";
 import { ErpDataDetails } from "./ErpDataDetails";
+import CardResubmissionAlert from "./CardResubmissionAlert";
 import { canModify } from "@/lib/alumniProfile";
 import { Modal } from "@/components/ui/modal";
 import { useQueryClient } from "@tanstack/react-query";
@@ -197,6 +198,8 @@ export type AlumniListItem = AlumniCardItem & {
   deliverySocietyName?: string | null;
   deliveryStreetNo?: string | null;
   deliveryHouseNo?: string | null;
+  resubmittedAt?: string | null;
+  freshlyResubmitted?: boolean;
 };
 
 export type AlumniCardListProps = {
@@ -483,6 +486,13 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
   const sorted = React.useMemo(() => {
     const arr = [...filtered];
     arr.sort((a, b) => {
+      // Freshly resubmitted applications surface first within Under Review
+      // (they can only exist there), without breaking the column sort options.
+      if (selectedStatus === "under-review") {
+        const fa = a.freshlyResubmitted ? 0 : 1;
+        const fb = b.freshlyResubmitted ? 0 : 1;
+        if (fa !== fb) return fa - fb;
+      }
       const dir = sortDir === "asc" ? 1 : -1;
       const getVal = (x: AlumniListItem): string | number => {
         switch (sortKey) {
@@ -516,7 +526,7 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
       return String(va).localeCompare(String(vb)) * dir;
     });
     return arr;
-  }, [filtered, sortKey, sortDir]);
+  }, [filtered, sortKey, sortDir, selectedStatus]);
 
   const total = sorted.length;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -626,6 +636,21 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
     } catch {
       return "-";
     }
+  }
+
+  function formatRelativeTime(dateStr: string | null | undefined): string {
+    if (!dateStr) return "";
+    const then = new Date(dateStr).getTime();
+    if (Number.isNaN(then)) return "";
+    const diffSec = Math.max(0, Math.floor((Date.now() - then) / 1000));
+    if (diffSec < 60) return "just now";
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffH = Math.floor(diffMin / 60);
+    if (diffH < 24) return `${diffH}h ago`;
+    const diffD = Math.floor(diffH / 24);
+    if (diffD < 30) return `${diffD}d ago`;
+    return new Date(dateStr).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
   }
 
   // Export to Excel function with column selection
@@ -2040,10 +2065,13 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
     canEdit: boolean;
     onStatusChangeRequest: (change: PendingCardStatusChange) => void;
   }) {
-    const rowBg = isSelected 
-      ? "bg-blue-50/70 dark:bg-blue-900/20" 
-      : idx % 2 === 0 
-        ? "bg-white dark:bg-gray-900" 
+    const isFresh = !!alum.freshlyResubmitted;
+    const rowBg = isFresh
+      ? "bg-amber-50/80 dark:bg-amber-500/[0.08]"
+      : isSelected
+      ? "bg-blue-50/70 dark:bg-blue-900/20"
+      : idx % 2 === 0
+        ? "bg-white dark:bg-gray-900"
         : "bg-gray-50/50 dark:bg-gray-800/30";
 
     const deliveryParts = formatCardDeliveryAddressLabeled(
@@ -2075,7 +2103,7 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
     return (
       <>
         <tr
-          className={`group transition-all duration-200 ${rowBg} hover:bg-blue-50/40 dark:hover:bg-white/[0.03] ${isSelected ? "ring-1 ring-inset ring-blue-200 dark:ring-blue-800" : ""}`}
+          className={`group transition-all duration-200 ${rowBg} hover:bg-blue-50/40 dark:hover:bg-white/[0.03] ${isSelected ? "ring-1 ring-inset ring-blue-200 dark:ring-blue-800" : ""} ${isFresh ? "border-l-4 border-l-amber-500 dark:border-l-amber-400" : ""}`}
           onClick={onSelect}
           aria-selected={isSelected}
         >
@@ -2106,6 +2134,17 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
                 <div className="font-semibold text-sm text-gray-900 dark:text-gray-100">
                   {toTitleCase(alum.name)}
                 </div>
+                {isFresh && (
+                  <div className="mt-0.5" aria-label={`Application updated by applicant${alum.resubmittedAt ? `, ${formatRelativeTime(alum.resubmittedAt)}` : ""}. Moved from On Hold to Under Review.`}>
+                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">
+                      <TimeIcon className="h-3 w-3" />
+                      Updated by applicant{alum.resubmittedAt ? ` · ${formatRelativeTime(alum.resubmittedAt)}` : ""}
+                    </span>
+                    <div className="mt-0.5 text-[11px] text-amber-700/90 dark:text-amber-400/80">
+                      Moved from On Hold to Under Review
+                    </div>
+                  </div>
+                )}
                 {alum.email && (
                   <div className="text-xs text-gray-500 dark:text-gray-500 lg:hidden">
                     {formatEmail(alum.email)}
@@ -2235,16 +2274,17 @@ export const AlumniDataTable: React.FC<AlumniDataTableProps> = ({
           <tr className="bg-blue-50/30 dark:bg-blue-900/5">
             <td colSpan={13} className="px-0 py-0">
               <div className="p-6 border-t border-blue-100 dark:border-blue-900/20">
+                <CardResubmissionAlert sapId={alum.id} canAcknowledge={canEdit} />
                 <div className="flex gap-6 overflow-x-auto pb-2">
-                  <AlumniExpandableDetails 
-                    sapId={alum.id} 
-                    onClose={() => {}} 
-                    readOnly={!canEdit} 
+                  <AlumniExpandableDetails
+                    sapId={alum.id}
+                    onClose={() => {}}
+                    readOnly={!canEdit}
                   />
-                  <ErpDataDetails 
-                    sapId={alum.id} 
-                    registrationNo={alum.registrationno ?? null} 
-                    onClose={() => {}} 
+                  <ErpDataDetails
+                    sapId={alum.id}
+                    registrationNo={alum.registrationno ?? null}
+                    onClose={() => {}}
                   />
                 </div>
               </div>

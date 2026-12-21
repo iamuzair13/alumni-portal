@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/dbconnect";
 import { logAdminAction } from "@/lib/adminActivityLog";
+import { transitionOnHoldToUnderReview, notifyAdminsOfResubmission } from "@/lib/cardResubmission";
 
 export async function POST(req: Request) {
   try {
@@ -48,25 +49,46 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const rows = await sql/* sql */`
-      UPDATE public.tblcard c
-      SET status = 'UnderReview', reason_onhold = NULL
-      FROM public.tbl_alumni a
-      WHERE a.alumniid = c.alumniid
-        AND (
-          TRIM(COALESCE(a.sapid, '')) = ${sapId}
-          OR TRIM(COALESCE(a.registrationno, '')) = ${sapId}
-        )
-        AND UPPER(TRIM(COALESCE(c.status, ''))) = 'ONHOLD'
-      RETURNING c.cardid
-    ` as Array<{ cardid: number }>;
+    const alumniRows = await sql/* sql */`
+      SELECT c.alumniid
+      FROM public.tblcard c
+      JOIN public.tbl_alumni a ON a.alumniid = c.alumniid
+      WHERE (
+        TRIM(COALESCE(a.sapid, '')) = ${sapId}
+        OR TRIM(COALESCE(a.registrationno, '')) = ${sapId}
+      )
+      LIMIT 1
+    ` as Array<{ alumniid: number }>;
 
-    if (!rows[0]) {
+    const alumniid = alumniRows[0]?.alumniid;
+    if (!alumniid) {
       return NextResponse.json(
         { error: "Revision can only be submitted when the card is On Hold." },
         { status: 400 }
       );
     }
+
+    // The applicant explicitly resubmits: profile/field edits happened outside
+    // this endpoint, so changed_fields is empty — the transition itself is what
+    // admins need to see.
+    const transitioned = await sql.begin(async (tx) =>
+      transitionOnHoldToUnderReview(tx, {
+        alumniid,
+        changedBy: sessionAlumniId,
+        changedFields: [],
+      })
+    );
+
+    if (!transitioned) {
+      return NextResponse.json(
+        { error: "Revision can only be submitted when the card is On Hold." },
+        { status: 400 }
+      );
+    }
+
+    const cardIdRows = await sql/* sql */`
+      SELECT cardid FROM public.tblcard WHERE alumniid = ${alumniid} LIMIT 1
+    ` as Array<{ cardid: number }>;
 
     await logAdminAction({
       session,
@@ -74,7 +96,7 @@ export async function POST(req: Request) {
       input: {
         action: "alumni_cards.submit_revision",
         entityType: "tblcard",
-        entityId: rows[0].cardid,
+        entityId: cardIdRows[0]?.cardid ?? alumniid,
         metadata: {
           sapid: sapId,
           previousStatus: "Onhold",
@@ -83,7 +105,9 @@ export async function POST(req: Request) {
       },
     });
 
-    return NextResponse.json({ ok: true, cardid: rows[0].cardid }, { status: 200 });
+    notifyAdminsOfResubmission(alumniid).catch(() => {});
+
+    return NextResponse.json({ ok: true, cardid: cardIdRows[0]?.cardid, resubmitted: true }, { status: 200 });
   } catch (e) {
     return NextResponse.json({ error: e instanceof Error ? e.message : "Failed" }, { status: 500 });
   }

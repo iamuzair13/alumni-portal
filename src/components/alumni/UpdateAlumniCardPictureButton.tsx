@@ -3,6 +3,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+import { useQueryClient } from "@tanstack/react-query";
+import { cardStatusKey } from "@/app/queries/fetch-card-status";
 
 type Props = {
   sapId: string;
@@ -21,6 +23,7 @@ function validateImage(file: File | null): string | null {
 export default function UpdateAlumniCardPictureButton({ sapId }: Props) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [uploading, setUploading] = useState(false);
 
   const onOpenPicker = () => {
@@ -55,7 +58,13 @@ export default function UpdateAlumniCardPictureButton({ sapId }: Props) {
       }
 
       toast.dismiss(loading);
-      toast.success("Alumni card picture updated successfully.");
+      queryClient.invalidateQueries({ queryKey: cardStatusKey(sapId) });
+      queryClient.invalidateQueries({ queryKey: ["alumni", "card"] });
+      toast.success(
+        payload?.resubmitted
+          ? "Your changes were saved and your application is now Under Review."
+          : "Alumni card picture updated successfully."
+      );
       router.refresh();
     } catch (err) {
       toast.dismiss(loading);

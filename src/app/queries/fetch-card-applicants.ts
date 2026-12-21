@@ -31,6 +31,9 @@ export type CardApplicant = {
   image1: string | null;
   image2: string | null;
   reason_onhold: string | null;
+  resubmitted_at: string | null;
+  admin_acknowledged_at: string | null;
+  freshly_resubmitted: boolean;
 };
 
 export type CardStatusFilter = "all" | "under-review" | "underprinting" | "active" | "onhold" | "returned" | "delivered" | "overdue";
@@ -48,6 +51,7 @@ export type CardApplicantsResponse = {
     delivered: number;
     "overdue-under-review": number;
     "overdue-under-printing": number;
+    resubmitted: number;
   };
 };
 
@@ -92,14 +96,18 @@ export function useCardApplicants(status: CardStatusFilter = "all", options?: { 
           delivered: 0,
           "overdue-under-review": 0,
           "overdue-under-printing": 0,
+          resubmitted: 0,
         },
       } as CardApplicantsResponse;
     },
     enabled: options?.enabled !== false,
     staleTime: 60 * 1000,
     gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    // Card applications list must surface fresh resubmissions without a manual
+    // reload: refetch on window focus + a light polling interval.
+    refetchOnWindowFocus: true,
+    refetchInterval: 45_000,
+    refetchOnReconnect: true,
     refetchOnMount: false,
   });
 }
@@ -125,12 +133,14 @@ export function useCardCounts() {
         delivered: 0,
         "overdue-under-review": 0,
         "overdue-under-printing": 0,
+        resubmitted: 0,
       };
     },
     staleTime: 60 * 1000,
     gcTime: 10 * 60_000,
-    refetchOnWindowFocus: false,
-    refetchOnReconnect: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 45_000,
+    refetchOnReconnect: true,
     refetchOnMount: false,
   });
 }

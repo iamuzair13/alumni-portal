@@ -23,6 +23,7 @@ export async function GET() {
         COUNT(*) FILTER (WHERE c.status IS NOT NULL AND UPPER(TRIM(c.status)) = 'ONHOLD') as onhold_count,
         COUNT(*) FILTER (WHERE c.status IS NOT NULL AND UPPER(TRIM(c.status)) = 'RETURNED') as returned_count,
         COUNT(*) FILTER (WHERE c.status IS NOT NULL AND UPPER(TRIM(c.status)) = 'DELIVERED') as delivered_count,
+        COUNT(*) FILTER (WHERE c.resubmitted_at IS NOT NULL AND (c.admin_acknowledged_at IS NULL OR c.resubmitted_at > c.admin_acknowledged_at)) as resubmitted_count,
         COUNT(*) as all_count
       FROM public.tblcard c
       JOIN public.tbl_alumni a ON a.alumniid = c.alumniid
@@ -36,6 +37,7 @@ export async function GET() {
       onhold_count: bigint | number;
       returned_count: bigint | number;
       delivered_count: bigint | number;
+      resubmitted_count: bigint | number;
       all_count: bigint | number;
     } | undefined;
     
@@ -47,8 +49,9 @@ export async function GET() {
     const onholdCount = countRow?.onhold_count ? Number(countRow.onhold_count) : 0;
     const returnedCount = countRow?.returned_count ? Number(countRow.returned_count) : 0;
     const deliveredCount = countRow?.delivered_count ? Number(countRow.delivered_count) : 0;
-    
-    return NextResponse.json({ 
+    const resubmittedCount = countRow?.resubmitted_count ? Number(countRow.resubmitted_count) : 0;
+
+    return NextResponse.json({
       all: allCount,
       "under-review": underReviewCount,
       underprinting: underprintingCount,
@@ -56,6 +59,7 @@ export async function GET() {
       onhold: onholdCount,
       returned: returnedCount,
       delivered: deliveredCount,
+      resubmitted: resubmittedCount,
     }, { status: 200 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed";

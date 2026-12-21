@@ -95,7 +95,7 @@ function useAnimatedCounter(target: number, duration = 600) {
   return count;
 }
 
-function convertToAlumniCardItem(applicant: CardApplicant): AlumniCardItem & { department: string } {
+function convertToAlumniCardItem(applicant: CardApplicant): AlumniCardItem & { department: string; resubmittedAt?: string | null; freshlyResubmitted?: boolean } {
   const rawSapid = applicant.sapid ? String(applicant.sapid).trim() : "";
   const normalizedSapid = rawSapid.toLowerCase() === "null" ? "" : rawSapid;
   const rawRegNo = applicant.registrationno ? String(applicant.registrationno).trim() : "";
@@ -133,6 +133,8 @@ function convertToAlumniCardItem(applicant: CardApplicant): AlumniCardItem & { d
     cardpicture: applicant.cardpicture ?? null,
     card_image: applicant.card_image ?? null,
     reason_onhold: applicant.reason_onhold ?? null,
+    resubmittedAt: applicant.resubmitted_at ?? null,
+    freshlyResubmitted: applicant.freshly_resubmitted ?? false,
   };
 }
 
@@ -497,6 +499,8 @@ export const AlumniCards: React.FC<AlumniCardsProps> = ({ initialStatus = "all",
   const [selectedOverdueType, setSelectedOverdueType] = useState<OverdueType>("under-review");
   const [overdueByAlumniIds, setOverdueByAlumniIds] = useState<string[]>([]);
   const [selectedDataIssues, setSelectedDataIssues] = useState<DataIssueKey[]>([]);
+  const [resubmittedOnly, setResubmittedOnly] = useState(false);
+  const [resubmittedBannerDismissed, setResubmittedBannerDismissed] = useState(false);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -530,7 +534,7 @@ export const AlumniCards: React.FC<AlumniCardsProps> = ({ initialStatus = "all",
   const counts = useMemo(() => {
     return countsData || {
       all: 0, "under-review": 0, underprinting: 0, active: 0, onhold: 0, returned: 0, delivered: 0,
-      "overdue-under-review": 0, "overdue-under-printing": 0,
+      "overdue-under-review": 0, "overdue-under-printing": 0, resubmitted: 0,
     };
   }, [countsData]);
   
@@ -578,11 +582,15 @@ export const AlumniCards: React.FC<AlumniCardsProps> = ({ initialStatus = "all",
   // Each card has a single reason_onhold value, so matching ANY selected
   // reason is the correct semantic — AND would always return empty.
   const filteredCards = useMemo(() => {
-    if (selectedDataIssues.length === 0) return cards;
-    return cards.filter((item) =>
+    let result = cards;
+    if (resubmittedOnly) {
+      result = result.filter((item) => item.freshlyResubmitted);
+    }
+    if (selectedDataIssues.length === 0) return result;
+    return result.filter((item) =>
       selectedDataIssues.some((issue) => hasDataIssue(item, issue))
     );
-  }, [cards, selectedDataIssues]);
+  }, [cards, selectedDataIssues, resubmittedOnly]);
 
   const getTabCount = (key: AlumniCardTab): number => {
     if (key === "all") return counts.all || 0;
@@ -660,6 +668,41 @@ export const AlumniCards: React.FC<AlumniCardsProps> = ({ initialStatus = "all",
         </div>
       </div> */}
 
+      {/* ─── Resubmission Banner ─── */}
+      {!resubmittedBannerDismissed && (counts.resubmitted || 0) > 0 && (
+        <div
+          role="alert"
+          className="mx-6 mt-4 flex items-center gap-3 rounded-xl border border-amber-300/70 bg-amber-50/90 px-4 py-3 text-sm text-amber-900 shadow-sm dark:border-amber-700/50 dark:bg-amber-900/25 dark:text-amber-200"
+        >
+          <AlertIcon className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+          <p className="flex-1">
+            <b>{counts.resubmitted}</b> application{(counts.resubmitted || 0) !== 1 ? "s were" : " was"} updated by
+            applicants and moved to Under Review.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setResubmittedBannerDismissed(true);
+              setSelectedStatus("under-review");
+              setResubmittedOnly(true);
+            }}
+            className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-amber-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:bg-amber-600 dark:hover:bg-amber-500"
+          >
+            Review now
+          </button>
+          <button
+            type="button"
+            onClick={() => setResubmittedBannerDismissed(true)}
+            className="rounded-lg p-1.5 text-amber-700 transition-colors hover:bg-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:text-amber-300 dark:hover:bg-amber-800/40"
+            aria-label="Dismiss resubmission notification"
+          >
+            <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      )}
+
       {/* ─── Tabs Navigation ─── */}
       <div className="px-6 pt-4">
         <div 
@@ -710,7 +753,21 @@ export const AlumniCards: React.FC<AlumniCardsProps> = ({ initialStatus = "all",
 
       {/* ─── Data Issues Filter ─── */}
       <div className="flex items-center justify-between gap-4 border-b border-gray-100 px-6 py-2 dark:border-gray-800">
-        <div className="flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+        <div className="flex items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
+          <button
+            type="button"
+            onClick={() => setResubmittedOnly((v) => !v)}
+            aria-pressed={resubmittedOnly}
+            aria-label={`Filter to resubmitted applications, ${counts.resubmitted || 0} pending review`}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 ${
+              resubmittedOnly
+                ? "border-amber-500 bg-amber-100 text-amber-800 dark:border-amber-500 dark:bg-amber-500/25 dark:text-amber-300"
+                : "border-gray-300 bg-white text-gray-600 hover:border-amber-300 hover:text-amber-700 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 dark:hover:border-amber-600"
+            }`}
+          >
+            <TimeIcon className="h-3.5 w-3.5" aria-hidden />
+            Resubmitted ({counts.resubmitted || 0})
+          </button>
           <span className="font-medium">Need Correction:</span>
           {selectedDataIssues.length > 0 && (
             <span className="inline-flex items-center gap-1 text-xs font-semibold text-amber-700 dark:text-amber-400">

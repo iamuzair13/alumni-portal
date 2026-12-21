@@ -88,7 +88,10 @@ export async function GET(request: Request) {
         a.address,
         a.image1,
         a.image2,
-        c.reason_onhold
+        c.reason_onhold,
+        c.resubmitted_at,
+        c.admin_acknowledged_at,
+        (c.resubmitted_at IS NOT NULL AND (c.admin_acknowledged_at IS NULL OR c.resubmitted_at > c.admin_acknowledged_at)) AS freshly_resubmitted
       FROM public.tblcard c
       JOIN public.tbl_alumni a ON a.alumniid = c.alumniid
       LEFT JOIN public.tbl_faculties f ON f.id = a.faculty
@@ -98,7 +101,9 @@ export async function GET(request: Request) {
         ${accessFilterCondition}
         ${statusCondition}
         ${overdueCondition}
-      ORDER BY c.createdat DESC`;
+      ORDER BY
+        CASE WHEN c.resubmitted_at IS NOT NULL AND (c.admin_acknowledged_at IS NULL OR c.resubmitted_at > c.admin_acknowledged_at) THEN 0 ELSE 1 END,
+        c.createdat DESC`;
     
     // Fetch counts for all statuses
     // Database values: "UnderReview", "UnderPrinting", "Active", "Onhold", "Delivered"
@@ -114,6 +119,7 @@ export async function GET(request: Request) {
         COUNT(*) FILTER (WHERE c.status IS NOT NULL AND UPPER(TRIM(c.status)) = 'DELIVERED') as delivered_count,
         COUNT(*) FILTER (WHERE (c.status IS NULL OR TRIM(c.status) = '' OR UPPER(TRIM(c.status)) = 'PENDING' OR UPPER(TRIM(c.status)) = 'UNDERREVIEW') AND c.createdat < NOW() - INTERVAL '7 days') as overdue_under_review_count,
         COUNT(*) FILTER (WHERE c.status IS NOT NULL AND (UPPER(TRIM(c.status)) = 'PROCESS' OR UPPER(TRIM(c.status)) = 'UNDERPRINTING') AND c.createdat < NOW() - INTERVAL '7 days') as overdue_under_printing_count,
+        COUNT(*) FILTER (WHERE c.resubmitted_at IS NOT NULL AND (c.admin_acknowledged_at IS NULL OR c.resubmitted_at > c.admin_acknowledged_at)) as resubmitted_count,
         COUNT(*) as all_count
       FROM public.tblcard c
       JOIN public.tbl_alumni a ON a.alumniid = c.alumniid
@@ -129,6 +135,7 @@ export async function GET(request: Request) {
       delivered_count: bigint | number;
       overdue_under_review_count: bigint | number;
       overdue_under_printing_count: bigint | number;
+      resubmitted_count: bigint | number;
       all_count: bigint | number;
     } | undefined;
     
@@ -142,8 +149,9 @@ export async function GET(request: Request) {
     const deliveredCount = countRow?.delivered_count ? Number(countRow.delivered_count) : 0;
     const overdueUnderReviewCount = countRow?.overdue_under_review_count ? Number(countRow.overdue_under_review_count) : 0;
     const overdueUnderPrintingCount = countRow?.overdue_under_printing_count ? Number(countRow.overdue_under_printing_count) : 0;
-    
-    return NextResponse.json({ 
+    const resubmittedCount = countRow?.resubmitted_count ? Number(countRow.resubmitted_count) : 0;
+
+    return NextResponse.json({
       items: rows,
       counts: {
         all: allCount,
@@ -155,6 +163,7 @@ export async function GET(request: Request) {
         delivered: deliveredCount,
         "overdue-under-review": overdueUnderReviewCount,
         "overdue-under-printing": overdueUnderPrintingCount,
+        resubmitted: resubmittedCount,
       }
     }, { status: 200 });
   } catch (err) {

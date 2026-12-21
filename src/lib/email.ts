@@ -230,6 +230,30 @@ export async function sendAlumniCardApplicationReceivedEmail(
   return await sendEmail({ to: alumniEmail, subject, html });
 }
 
+export async function sendAlumniCardResubmittedEmail(
+  adminEmail: string,
+  alumniName: string,
+  alumniIdentifier: string
+): Promise<boolean> {
+  const subject = "Alumni Card Application Resubmitted — Under Review";
+  const greeting = "Dear Admin,";
+  const body = `
+    <p style="margin: 0; color: #333333; font-size: 16px;">
+      ${alumniName} (${alumniIdentifier}) updated their alumni card application, which was previously On Hold.
+    </p>
+    <p style="margin: 12px 0 0 0; color: #333333; font-size: 16px;">
+      The application has been moved automatically from <b>On Hold</b> to <b>Under Review</b>.
+    </p>
+    <p style="margin: 12px 0 0 0; color: #333333; font-size: 16px;">
+      Please review the updated application in the Alumni Cards section of the admin dashboard.
+    </p>
+  `;
+  const footer = "This is an automated notification from the UOL Alumni Portal.";
+
+  const html = createEmailTemplate(subject, greeting, body, footer);
+  return await sendEmail({ to: adminEmail, subject, html });
+}
+
 export async function sendAlumniCardOnHoldEmail(
   alumniEmail: string,
   alumniName: string,

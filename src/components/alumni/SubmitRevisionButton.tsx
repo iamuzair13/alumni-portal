@@ -2,7 +2,9 @@
 
 import React from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import toast from "react-hot-toast";
+import { cardStatusKey } from "@/app/queries/fetch-card-status";
 
 type Props = {
   sapId: string;
@@ -13,6 +15,7 @@ const CHANGE_EVENT = "alumni-card-revision-changed";
 
 export default function SubmitRevisionButton({ sapId }: Props) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [hasChanges, setHasChanges] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
 
@@ -64,6 +67,8 @@ export default function SubmitRevisionButton({ sapId }: Props) {
       }
 
       toast.dismiss(loading);
+      queryClient.invalidateQueries({ queryKey: cardStatusKey(sapId) });
+      queryClient.invalidateQueries({ queryKey: ["alumni", "card"] });
       toast.success("Revision submitted. Status moved to Under Review.");
 
       try {

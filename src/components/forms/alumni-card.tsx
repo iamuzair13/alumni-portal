@@ -6,7 +6,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { cardStatusKey } from "@/app/queries/fetch-card-status";
 import PassportPhotoCropModal from "@/components/ui/PassportPhotoCropModal";
 import Alert from "@/components/ui/alert/Alert";
 import {
@@ -130,6 +131,7 @@ async function validatePassportLikeImage(file: File): Promise<{ ok: boolean; err
 
 export default function AlumniCardForm({ alumniId, name, faculty, department, sapId, cnicPassport = "" }: Props) {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [fileError, setFileError] = useState<string | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
@@ -282,9 +284,9 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
         method: "POST",
         body: formData,
       });
-      
+
       toast.dismiss(loadingToast);
-      
+
       if (!res.ok) {
         const j = await res.json().catch(() => ({}));
         const errorMsg = j?.error || `Failed to submit application (${res.status})`;
@@ -292,9 +294,28 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
         throw new Error(errorMsg);
       }
 
-      toast.success("Alumni card application submitted successfully!", {
-        duration: 4000,
-      });
+      const payload = await res.json().catch(() => ({} as { resubmitted?: boolean; unchanged?: boolean; message?: string }));
+
+      if (payload?.unchanged) {
+        // Applicant pressed save without changing anything — no resubmission.
+        toast("No changes to save", { duration: 4000, icon: "ℹ️" });
+        return;
+      }
+
+      // Refetch so the card status badge updates immediately after the
+      // server-confirmed transition (never optimistic).
+      queryClient.invalidateQueries({ queryKey: cardStatusKey(sapId) });
+      queryClient.invalidateQueries({ queryKey: ["alumni", "card"] });
+
+      if (payload?.resubmitted) {
+        toast.success("Your changes were saved and your application is now Under Review.", {
+          duration: 5000,
+        });
+      } else {
+        toast.success("Alumni card application submitted successfully!", {
+          duration: 4000,
+        });
+      }
       
       reset();
       setPreviewUrl(null);

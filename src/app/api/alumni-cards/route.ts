@@ -9,6 +9,7 @@ import { canModify } from "@/lib/alumniProfile";
 import { isCardPictureUpdateAllowed } from "@/lib/alumniCardImage";
 import { ALUMNI_CARD_VALIDITY_ISO } from "@/lib/cardValidity";
 import { logAdminAction } from "@/lib/adminActivityLog";
+import { diffCardFields, transitionOnHoldToUnderReview, sessionUserId, notifyAdminsOfResubmission } from "@/lib/cardResubmission";
 
 const CARD_UPLOAD_DIR = join(process.cwd(), "public", "images");
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png"];
@@ -135,17 +136,30 @@ export async function POST(req: Request) {
       
       // Check if this is a new application (no existing record)
       const existingCard = await sql/* sql */`
-        SELECT cardid, status FROM public.tblcard WHERE alumniid = ${alumniId} LIMIT 1
-      `;
+        SELECT cardid, status, cnicno, cardaddress, delivery_city, delivery_society_name, delivery_street_no, delivery_house_no
+        FROM public.tblcard WHERE alumniid = ${alumniId} LIMIT 1
+      ` as Array<{
+        cardid: number;
+        status: string | null;
+        cnicno: string | null;
+        cardaddress: string | null;
+        delivery_city: string | null;
+        delivery_society_name: string | null;
+        delivery_street_no: string | null;
+        delivery_house_no: string | null;
+      }>;
       const isNewApplication = existingCard.length === 0;
-      
-      // IMPORTANT: Do not mutate card status on any data update.
+      const existingStatus = existingCard[0]?.status ? String(existingCard[0].status) : null;
+      const existingIsOnHold = !isNewApplication && existingStatus !== null && existingStatus.trim().toUpperCase() === "ONHOLD";
+
+      // IMPORTANT: Do not mutate card status on any data update except the
+      // applicant resubmission of an ON HOLD application (handled below).
       // - New application: status must start at "UnderReview".
       // - Existing application: keep existing status unchanged (ignore any incoming status).
       const status = isNewApplication
         ? "UnderReview"
-        : (existingCard[0]?.status ? String(existingCard[0].status) : "UnderReview");
-      
+        : (existingStatus ?? "UnderReview");
+
       if (status === "Deliver" && (!cardaddress || cardaddress.trim().length < 10)) {
         return NextResponse.json({ error: "Address is required and must be at least 10 characters when delivery is selected" }, { status: 400 });
       }
@@ -156,6 +170,80 @@ export async function POST(req: Request) {
         return NextResponse.json(
           { error: "City, society name, street number, and house number are required when delivery to address is selected" },
           { status: 400 }
+        );
+      }
+
+      // Applicant resubmission of an ON HOLD application:
+      // save the data update + status transition + history row in ONE transaction.
+      // Admin edits and saves with no actual field changes do not transition.
+      if (existingIsOnHold && !isAdmin) {
+        const changedFields = diffCardFields(existingCard[0] as unknown as Record<string, unknown>, {
+          cnicno,
+          cardaddress,
+          delivery_city: deliveryCityJson,
+          delivery_society_name: deliverySocietyNameJson,
+          delivery_street_no: deliveryStreetNoJson,
+          delivery_house_no: deliveryHouseNoJson,
+        }, ["cnicno", "cardaddress", "delivery_city", "delivery_society_name", "delivery_street_no", "delivery_house_no"]);
+
+        if (changedFields.length === 0) {
+          return NextResponse.json(
+            { cardid: existingCard[0].cardid, unchanged: true, message: "No changes to save" },
+            { status: 200 }
+          );
+        }
+
+        const resubmitted = await sql.begin(async (tx) => {
+          await tx/* sql */`
+            UPDATE public.tblcard
+            SET cnicno = ${cnicno},
+                cardaddress = ${cardaddress},
+                delivery_city = ${deliveryCityJson},
+                delivery_society_name = ${deliverySocietyNameJson},
+                delivery_street_no = ${deliveryStreetNoJson},
+                delivery_house_no = ${deliveryHouseNoJson},
+                validity_date = ${validityDate}
+            WHERE alumniid = ${alumniId}
+          `;
+          await tx/* sql */`
+            UPDATE public.tbl_alumni
+            SET change_approval = CASE
+              WHEN LOWER(COALESCE(change_approval, '')) = 'rejected' THEN NULL
+              ELSE change_approval
+            END
+            WHERE alumniid = ${alumniId}
+          `;
+          return transitionOnHoldToUnderReview(tx, {
+            alumniid: alumniId,
+            changedBy: sessionUserId(session),
+            changedFields,
+          });
+        });
+
+        await logAdminAction({
+          session,
+          req,
+          input: {
+            action: "alumni_cards.update",
+            entityType: "tblcard",
+            entityId: existingCard[0].cardid,
+            metadata: {
+              alumniId,
+              sapid: alumni.sapid,
+              registrationno: alumni.registrationno,
+              resubmitted,
+              changedFields: changedFields.map((f) => f.field),
+            },
+          },
+        });
+
+        if (resubmitted) {
+          notifyAdminsOfResubmission(alumniId).catch(() => {});
+        }
+
+        return NextResponse.json(
+          { cardid: existingCard[0].cardid, resubmitted, message: resubmitted ? "Your changes were saved and your application is now Under Review." : "Changes saved." },
+          { status: 200 }
         );
       }
 
@@ -337,22 +425,114 @@ export async function POST(req: Request) {
 
     // Check if this is a new application (no existing record)
     const existingCard = await sql/* sql */`
-      SELECT cardid, status FROM public.tblcard WHERE alumniid = ${alumniId} LIMIT 1
-    `;
+      SELECT cardid, status, comment, cardaddress, delivery_city, delivery_society_name, delivery_street_no, delivery_house_no, card_image, cardpicture
+      FROM public.tblcard WHERE alumniid = ${alumniId} LIMIT 1
+    ` as Array<{
+      cardid: number;
+      status: string | null;
+      comment: string | null;
+      cardaddress: string | null;
+      delivery_city: string | null;
+      delivery_society_name: string | null;
+      delivery_street_no: string | null;
+      delivery_house_no: string | null;
+      card_image: string | null;
+      cardpicture: string | null;
+    }>;
     const isNewApplication = existingCard.length === 0;
-    if (!isNewApplication && !isCardPictureUpdateAllowed(String((existingCard[0] as { status?: string | null })?.status ?? ""))) {
+    const existingStatus = existingCard[0]?.status ? String(existingCard[0].status) : null;
+    const existingIsOnHold = !isNewApplication && existingStatus !== null && existingStatus.trim().toUpperCase() === "ONHOLD";
+    if (!isNewApplication && !isCardPictureUpdateAllowed(existingStatus)) {
       return NextResponse.json(
         { error: "Card picture can only be updated when status is Under-review or On-hold." },
         { status: 400 }
       );
     }
 
-    // IMPORTANT: Do not mutate card status on any update.
+    // IMPORTANT: Do not mutate card status on any update except the applicant
+    // resubmission of an ON HOLD application (handled below).
     // - New application: status must start at "UnderReview".
     // - Existing application: keep existing status unchanged.
     const status = isNewApplication
       ? "UnderReview"
-      : (existingCard[0]?.status ? String((existingCard[0] as any).status) : "UnderReview");
+      : (existingStatus ?? "UnderReview");
+
+    // Applicant resubmission of an ON HOLD application:
+    // data update + status transition + history row in ONE transaction.
+    if (existingIsOnHold && !isAdmin) {
+      const changedFields = diffCardFields(existingCard[0] as unknown as Record<string, unknown>, {
+        comment,
+        cardaddress,
+        delivery_city: deliveryCity,
+        delivery_society_name: deliverySocietyName,
+        delivery_street_no: deliveryStreetNo,
+        delivery_house_no: deliveryHouseNo,
+        card_image: storedFilename,
+      }, ["comment", "cardaddress", "delivery_city", "delivery_society_name", "delivery_street_no", "delivery_house_no", "card_image"]);
+
+      if (changedFields.length === 0) {
+        return NextResponse.json(
+          { cardid: existingCard[0].cardid, unchanged: true, message: "No changes to save" },
+          { status: 200 }
+        );
+      }
+
+      const resubmitted = await sql.begin(async (tx) => {
+        await tx/* sql */`
+          UPDATE public.tblcard
+          SET cardpicture = ${storedFilename},
+              card_image = ${storedFilename},
+              createdat = NOW(),
+              comment = ${comment},
+              cardaddress = ${cardaddress},
+              validity_date = ${validityDate},
+              delivery_city = ${deliveryCity},
+              delivery_society_name = ${deliverySocietyName},
+              delivery_street_no = ${deliveryStreetNo},
+              delivery_house_no = ${deliveryHouseNo}
+          WHERE alumniid = ${alumniId}
+        `;
+        await tx/* sql */`
+          UPDATE public.tbl_alumni
+          SET change_approval = CASE
+            WHEN LOWER(COALESCE(change_approval, '')) = 'rejected' THEN NULL
+            ELSE change_approval
+          END
+          WHERE alumniid = ${alumniId}
+        `;
+        return transitionOnHoldToUnderReview(tx, {
+          alumniid: alumniId,
+          changedBy: sessionUserId(session),
+          changedFields,
+        });
+      });
+
+      await logAdminAction({
+        session,
+        req,
+        input: {
+          action: "alumni_cards.update",
+          entityType: "tblcard",
+          entityId: existingCard[0].cardid,
+          metadata: {
+            alumniId,
+            sapid: alumni.sapid,
+            registrationno: alumni.registrationno,
+            resubmitted,
+            changedFields: changedFields.map((f) => f.field),
+          },
+        },
+      });
+
+      if (resubmitted) {
+        notifyAdminsOfResubmission(alumniId).catch(() => {});
+      }
+
+      return NextResponse.json(
+        { cardid: existingCard[0].cardid, image: storedFilename, resubmitted, message: resubmitted ? "Your changes were saved and your application is now Under Review." : "Changes saved." },
+        { status: 200 }
+      );
+    }
 
     // When updating card image, if status is "Onhold", automatically change to "UnderReview"
     const rows = await sql/* sql */`

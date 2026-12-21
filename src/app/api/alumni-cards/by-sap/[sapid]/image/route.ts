@@ -8,6 +8,7 @@ import { join } from "path";
 import { isCardPictureUpdateAllowed } from "@/lib/alumniCardImage";
 import { normalizePublicImageFilename } from "@/lib/uploadsImageUrl";
 import { logAdminAction } from "@/lib/adminActivityLog";
+import { transitionOnHoldToUnderReview } from "@/lib/cardResubmission";
 
 const CARD_UPLOAD_DIR = join(process.cwd(), "public", "images");
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png"];
@@ -136,12 +137,23 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ sapid: string
 
     const savedFilename = await saveCardImage(image, record.sapid || record.registrationno || String(record.alumniid));
 
-    await sql/* sql */`
-      UPDATE public.tblcard
-      SET card_image = ${savedFilename},
-          cardpicture = ${savedFilename}
-      WHERE alumniid = ${record.alumniid}
-    `;
+    // Applicant photo update on an ON HOLD card counts as a resubmission:
+    // image update + status transition + history row in ONE transaction.
+    // Admin updates keep the existing behavior (no status change).
+    const resubmitted = await sql.begin(async (tx) => {
+      await tx/* sql */`
+        UPDATE public.tblcard
+        SET card_image = ${savedFilename},
+            cardpicture = ${savedFilename}
+        WHERE alumniid = ${record.alumniid}
+      `;
+      if (isAdmin) return false;
+      return transitionOnHoldToUnderReview(tx, {
+        alumniid: record.alumniid,
+        changedBy: record.alumniid,
+        changedFields: [{ field: "card_image", old: normalizePublicImageFilename(record.card_image ?? record.cardpicture) ?? null, new: savedFilename }],
+      });
+    });
 
     const previous = normalizePublicImageFilename(record.card_image ?? record.cardpicture);
     if (previous && previous !== savedFilename) {
@@ -164,11 +176,12 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ sapid: string
           previousImage: previous,
           newImage: savedFilename,
           actorIsAdmin: isAdmin,
+          resubmitted,
         },
       },
     });
 
-    return NextResponse.json({ ok: true, image: savedFilename }, { status: 200 });
+    return NextResponse.json({ ok: true, image: savedFilename, resubmitted }, { status: 200 });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Failed to update card image";
     return NextResponse.json({ error: msg }, { status: 500 });
