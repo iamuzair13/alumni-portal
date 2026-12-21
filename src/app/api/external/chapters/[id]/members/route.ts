@@ -65,16 +65,30 @@ export async function GET(
     const alumniIds = chapterMembersResult.map((row: Record<string, unknown>) => Number(row.id));
 
     // Step 2: Build WHERE conditions
-    let whereConditions = sql`alumniid = ANY(${alumniIds})`;
-    
+    let whereConditions = sql`a.alumniid = ANY(${alumniIds})`;
+
     if (verifiedOnly) {
-      whereConditions = sql`${whereConditions} AND verify = ${'true'}`;
+      whereConditions = sql`${whereConditions} AND a.verify = ${'true'}`;
+    }
+
+    const search = (searchParams.get('search') || '').trim();
+    if (search) {
+      const escaped = search.replace(/[%_\\]/g, (m) => `\\${m}`);
+      const pattern = `%${escaped}%`;
+      whereConditions = sql`${whereConditions} AND (
+        a.alumniname ILIKE ${pattern}
+        OR p.program_name ILIKE ${pattern}
+        OR CAST(a.yearofending AS TEXT) ILIKE ${pattern}
+        OR a.registrationno ILIKE ${pattern}
+        OR a.sapid ILIKE ${pattern}
+      )`;
     }
 
     // Get total count
     const countQuery = sql`
       SELECT COUNT(*) as total
-      FROM public.tbl_alumni
+      FROM public.tbl_alumni a
+      LEFT JOIN public.tbl_programs p ON p.id = a.program
       WHERE ${whereConditions}
     `;
     const countResult = await countQuery;
