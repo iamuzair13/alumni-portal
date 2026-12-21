@@ -174,9 +174,9 @@ export default function AlumniCardForm({ alumniId, name, faculty, department, sa
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
+    refetchOnWindowFocus: true,
     refetchOnReconnect: true,
-    refetchOnMount: false,
+    refetchOnMount: "always",
   });
 
   // Auto-fetch alumni details when component mounts or sapId changes
