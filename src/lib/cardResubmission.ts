@@ -1,5 +1,4 @@
 import { sql } from "@/lib/dbconnect";
-import { sendAlumniCardResubmittedEmail } from "@/lib/email";
 import type { ChangedCardField } from "@/lib/cardResubmissionShared";
 
 export type { ChangedCardField } from "@/lib/cardResubmissionShared";
@@ -93,38 +92,3 @@ export function sessionUserId(session: { user?: unknown } | null): number | null
   return Number.isFinite(n) ? n : null;
 }
 
-/**
- * Best-effort email to admins/reviewers when an ON HOLD application is
- * resubmitted. Must be called AFTER the transaction commits; a failure here
- * must never affect the applicant's save.
- */
-export async function notifyAdminsOfResubmission(alumniId: number): Promise<void> {
-  try {
-    const alumniRows = await sql/* sql */`
-      SELECT alumniname, sapid, registrationno
-      FROM public.tbl_alumni
-      WHERE alumniid = ${alumniId}
-      LIMIT 1
-    ` as Array<{ alumniname: string | null; sapid: string | null; registrationno: string | null }>;
-    const alumni = alumniRows[0];
-    const alumniName = alumni?.alumniname || "An alumni";
-    const alumniIdLabel = alumni?.sapid || alumni?.registrationno || String(alumniId);
-
-    const adminRows = await sql/* sql */`
-      SELECT DISTINCT email
-      FROM public.tbl_users
-      WHERE email IS NOT NULL AND TRIM(email) <> ''
-        AND LOWER(TRIM(COALESCE(type, ''))) IN ('admin', 'superadmin', 'staff')
-    ` as Array<{ email: string | null }>;
-
-    const recipients = adminRows
-      .map((r) => String(r.email || "").trim())
-      .filter(Boolean);
-
-    await Promise.allSettled(
-      recipients.map((to) => sendAlumniCardResubmittedEmail(to, alumniName, alumniIdLabel))
-    );
-  } catch (e) {
-    console.error("[alumni-cards] resubmission email notification failed:", e instanceof Error ? e.message : e);
-  }
-}

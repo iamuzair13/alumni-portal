@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { sql } from "@/lib/dbconnect";
 import { logAdminAction } from "@/lib/adminActivityLog";
-import { transitionOnHoldToUnderReview, notifyAdminsOfResubmission } from "@/lib/cardResubmission";
+import { transitionOnHoldToUnderReview } from "@/lib/cardResubmission";
 
 export async function POST(req: Request) {
   try {
@@ -104,8 +104,6 @@ export async function POST(req: Request) {
         },
       },
     });
-
-    notifyAdminsOfResubmission(alumniid).catch(() => {});
 
     return NextResponse.json({ ok: true, cardid: cardIdRows[0]?.cardid, resubmitted: true }, { status: 200 });
   } catch (e) {

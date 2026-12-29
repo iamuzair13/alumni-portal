@@ -9,7 +9,7 @@ import { canModify } from "@/lib/alumniProfile";
 import { isCardPictureUpdateAllowed } from "@/lib/alumniCardImage";
 import { ALUMNI_CARD_VALIDITY_ISO } from "@/lib/cardValidity";
 import { logAdminAction } from "@/lib/adminActivityLog";
-import { diffCardFields, transitionOnHoldToUnderReview, sessionUserId, notifyAdminsOfResubmission } from "@/lib/cardResubmission";
+import { diffCardFields, transitionOnHoldToUnderReview, sessionUserId } from "@/lib/cardResubmission";
 
 const CARD_UPLOAD_DIR = join(process.cwd(), "public", "images");
 const ALLOWED_TYPES = ["image/jpeg", "image/jpg", "image/png"];
@@ -236,10 +236,6 @@ export async function POST(req: Request) {
             },
           },
         });
-
-        if (resubmitted) {
-          notifyAdminsOfResubmission(alumniId).catch(() => {});
-        }
 
         return NextResponse.json(
           { cardid: existingCard[0].cardid, resubmitted, message: resubmitted ? "Your changes were saved and your application is now Under Review." : "Changes saved." },
@@ -523,10 +519,6 @@ export async function POST(req: Request) {
           },
         },
       });
-
-      if (resubmitted) {
-        notifyAdminsOfResubmission(alumniId).catch(() => {});
-      }
 
       return NextResponse.json(
         { cardid: existingCard[0].cardid, image: storedFilename, resubmitted, message: resubmitted ? "Your changes were saved and your application is now Under Review." : "Changes saved." },
